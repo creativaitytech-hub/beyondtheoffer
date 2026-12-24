@@ -5,14 +5,11 @@ const KEY = "siteViews";
 
 // @desc    Total visits to the site
 // @route   GET /api/views
-const getSiteViews = async (req, res) => {
-  try {
-    const stat = await Stat.findOne({ key: KEY }).select("value");
-    sendCached(res, { views: stat?.value || 0 });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
+const getSiteViews = (req, res) =>
+  sendCached(res, "views", async () => {
+    const stat = await Stat.findOne({ key: KEY }).select("value").lean();
+    return { views: stat?.value || 0 };
+  });
 
 // @desc    Record one site visit (once per browser session)
 // @route   POST /api/views

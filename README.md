@@ -43,6 +43,11 @@ the comment replies run all day, which only fits GitHub's free minutes on a publ
 - Never poll a Vercel function on a timer. That is what paused the old project in December 2026.
 - Pushes that don't touch `frontend/` or `backend/` don't start a build.
 
+## Load test
+
+`node loadtest/loadtest.mjs https://beyondtheoffer.vercel.app` sends 50, 100, then 500 visitors at once and prints the
+response times, failures and how much the CDN answered. It only reads. Run it now and then, not on a timer.
+
 ## Automation
 
 The setup guide (accounts, keys, sheet layout, daily routine) is in [READMEINSTA.md](READMEINSTA.md).

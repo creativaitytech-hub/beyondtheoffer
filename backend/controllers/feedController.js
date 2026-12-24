@@ -7,8 +7,8 @@ const ACTIVE = { isActive: { $ne: false } };
 
 // @desc    Every open job and event plus the student count, with only the fields the site shows
 // @route   GET /api/feed
-const getFeed = async (req, res) => {
-  try {
+const getFeed = (req, res) =>
+  sendCached(res, "feed", async () => {
     const [jobs, events, students] = await Promise.all([
       Job.find(ACTIVE)
         .select("title company location type batch salary deadline link verified jobKind description createdAt updatedAt")
@@ -22,10 +22,7 @@ const getFeed = async (req, res) => {
     ]);
     // The description is only used in the search-engine data of the landing page's closing-next rows
     for (const j of jobs) j.description = j.deadline ? j.description?.slice(0, 160) : undefined;
-    sendCached(res, { jobs, events, students });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
+    return { jobs, events, students };
+  });
 
 module.exports = { getFeed };
