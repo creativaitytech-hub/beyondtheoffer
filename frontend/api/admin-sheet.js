@@ -2,15 +2,16 @@
 // GET  /api/admin-sheet?tab=Content_Queue        → { tab, headers, rows, editable }
 // POST /api/admin-sheet { tab, id, patch }       → updates allowed columns of one row
 //
-// Only signed-in admins: the bearer token is checked against the backend's /api/auth/me.
-// Env (frontend Vercel project): SHEET_ID, GOOGLE_SA_JSON_B64, and VITE_API_URL or ADMIN_API_URL.
+// Only signed-in admins: the bearer token is checked here with the API's own code.
+// Env (Vercel project): SHEET_ID, GOOGLE_SA_JSON_B64, MONGO_URI, JWT_SECRET, GH_DISPATCH_TOKEN.
 
 import { readTab, appendRow, updateRow, ensureColumns, nowInZone } from "./_lib/sheets.js";
-import { syncInstagramComments } from "./_lib/commentsync.js";
 import { planQueue } from "./_lib/queue.js";
+import connectDB from "../../backend/db.js";
+import auth from "../../backend/controllers/authController.js";
 import { CATEGORIES, GROUPED, buildBoard, checkGroup, carouselFields, splitByBrand, nextGroupId, categoryOfId, takenBy, newsPosts } from "./_lib/carousel.js";
 
-// Posts of these kinds can go out as a reel (automation/lib/brollReel.js); news stays a carousel
+// Posts of these kinds can go out as a reel (automation/lib/metroReel.js); news stays a carousel
 const REEL_KINDS = ["tech", "govt", "events"];
 
 // The opening tabs the picker groups from, by tab name
@@ -19,8 +20,6 @@ async function openingTabs() {
   const read = await Promise.all(tabs.map((t) => readTab(t).catch(() => ({ rows: [] }))));
   return Object.fromEntries(tabs.map((t, i) => [t, read[i].rows]));
 }
-
-const WEBSITE_URL = process.env.WEBSITE_URL || "https://beyondtheoffer.vercel.app";
 
 // Per post: the openings it keeps, the ones left off and why, and whether anything is left to
 // post at all (see _lib/queue.js)
@@ -62,7 +61,7 @@ const TABS = {
 
 // GitHub Actions (publish.yml) is where posts are rendered and published.
 // GH_DISPATCH_TOKEN: fine-grained token for this repo with "Actions: Read and write".
-const repo = () => process.env.GH_REPO || "ar-pitha/BeyondtheOffer";
+const repo = () => process.env.GH_REPO || "creativaitytech-hub/beyondtheoffer";
 
 async function github(path, init = {}) {
   const token = process.env.GH_DISPATCH_TOKEN;
@@ -139,19 +138,11 @@ async function latestPreviewRun() {
     : { status: "none" };
 }
 
-function backendBase() {
-  const raw = process.env.ADMIN_API_URL || process.env.VITE_API_URL || "";
-  return raw.replace(/\/+$/, "").replace(/\/api$/, "");
-}
-
 async function requireAdmin(req) {
-  const auth = req.headers.authorization || "";
-  if (!auth.startsWith("Bearer ")) return false;
-  const base = backendBase();
-  if (!base) throw new Error("Backend URL not configured (set ADMIN_API_URL)");
-  const res = await fetch(`${base}/api/auth/me`, { headers: { Authorization: auth } });
-  if (!res.ok) return false;
-  const user = await res.json().catch(() => null);
+  const { authorization = "" } = req.headers;
+  if (!authorization.startsWith("Bearer ")) return false;
+  await connectDB();
+  const user = await Promise.resolve().then(() => auth.userFromHeader(authorization)).catch(() => null);
   return user?.role === "admin";
 }
 
@@ -190,11 +181,7 @@ export default async function handler(req, res) {
       return send(res, 202, { message: "Daily news run started" });
     }
 
-    const isScheduledCommentSync =
-      body?.action === "sync-comments" &&
-      process.env.INSTAGRAM_SYNC_SECRET &&
-      req.headers["x-instagram-sync-secret"] === process.env.INSTAGRAM_SYNC_SECRET;
-    if (!isScheduledCommentSync && !(await requireAdmin(req))) {
+    if (!(await requireAdmin(req))) {
       return send(res, 401, { message: "Sign in as an admin to manage the feed." });
     }
 
@@ -248,10 +235,6 @@ export default async function handler(req, res) {
     }
 
     if (req.method === "POST") {
-      if (body.action === "sync-comments") {
-        return send(res, 200, await syncInstagramComments({ websiteUrl: WEBSITE_URL }));
-      }
-
       // Openings picked on the board become one post, and its preview starts building at once
       if (body.action === "create-carousel") {
         const [{ headers, rows: queue }, tabRows] = await Promise.all([readTab("Content_Queue"), openingTabs()]);

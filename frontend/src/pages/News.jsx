@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
 import usePageMeta from "../hooks/usePageMeta";
 import { formatDate } from "../utils/deadline";
+import { getPublic } from "../utils/publicApi";
 import { SkeletonStories } from "../components/Skeleton";
 
 function News() {
@@ -9,9 +9,8 @@ function News() {
   const [state, setState] = useState({ items: [], loading: true, error: "" });
 
   useEffect(() => {
-    axios
-      .get("/api/news")
-      .then(({ data }) => setState({ items: data, loading: false, error: "" }))
+    getPublic("/api/news")
+      .then((items) => setState({ items, loading: false, error: "" }))
       .catch(() => setState({ items: [], loading: false, error: "News didn't load. Check your connection." }));
   }, []);
 

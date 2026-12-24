@@ -22,7 +22,7 @@ import { postDeck, profilePicture } from "./post.js";
 import { logoFor } from "./logos.js";
 import { pickMusic } from "./music.js";
 import { ffmpegPath } from "../reels.js";
-import { short, dayMonth, compactPay, rawFact, roleOf } from "./brollReel.js";
+import { short, dayMonth, compactPay, rawFact, roleOf } from "./facts.js";
 import { batchYears, batchLabel } from "../../frontend/api/_lib/queue.js";
 
 const FPS = 30;

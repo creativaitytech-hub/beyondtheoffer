@@ -1,4 +1,5 @@
 const Stat = require("../models/Stat");
+const sendCached = require("../cache");
 
 const KEY = "siteViews";
 
@@ -7,13 +8,13 @@ const KEY = "siteViews";
 const getSiteViews = async (req, res) => {
   try {
     const stat = await Stat.findOne({ key: KEY }).select("value");
-    res.json({ views: stat?.value || 0 });
+    sendCached(res, { views: stat?.value || 0 });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
-// @desc    Record one site visit (once per page load/refresh)
+// @desc    Record one site visit (once per browser session)
 // @route   POST /api/views
 const addSiteView = async (req, res) => {
   try {

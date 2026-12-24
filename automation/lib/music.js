@@ -2,7 +2,7 @@
 // fine for social media, no credit or key). Downloaded once into automation/renders/_broll/music/.
 // A different track per post (by its ID), so a regenerated variant can change the song.
 // For each track we find where the beat is in (to skip a quiet intro) and the beats themselves,
-// so lib/brollReel.js can cut on them.
+// so lib/metroReel.js can cut on them.
 
 import fs from "node:fs";
 import path from "node:path";

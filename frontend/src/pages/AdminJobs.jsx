@@ -38,7 +38,7 @@ function AdminJobs() {
 
   const fetchJobs = async () => {
     try {
-      const { data } = await axios.get("/api/jobs?includeInactive=true");
+      const { data } = await axios.get("/api/jobs");
       setJobs(data);
     } catch (error) {
       console.error("Error fetching jobs:", error);

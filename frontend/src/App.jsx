@@ -1,37 +1,31 @@
-import { useState, useEffect } from "react";
+import { lazy, useState, useEffect } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import axios from "axios";
 
 import { PublicLayout, AuthLayout, AppLayout, AdminLayout } from "./components/Layouts";
 import ProtectedRoute from "./components/ProtectedRoute";
-import { trackSiteView } from "./utils/siteViews";
+import { siteViews } from "./utils/publicApi";
 
 import Landing from "./pages/Landing";
-import Feed from "./pages/Feed";
-import News from "./pages/News";
-import Saved from "./pages/Saved";
-import Me from "./pages/Me";
-import Links from "./pages/Links";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import { Privacy, Terms, DataDeletion } from "./pages/Legal";
-import AdminDashboard from "./pages/AdminDashboard";
-import AdminJobs from "./pages/AdminJobs";
-import AdminQuizzes from "./pages/AdminQuizzes";
-import AdminFeed from "./pages/AdminFeed";
 
-// Same-origin /api: Vercel forwards it to the backend (frontend/vercel.json), and the
-// Vite dev server proxies it to localhost:5000. Browsers never call the backend domain
-// directly, which some Indian networks fail to reach.
-axios.defaults.baseURL = "";
+// Visitors download only the landing page; the rest arrives in one file per area when it's opened
+const from = (load) => (name) => lazy(() => load().then((m) => ({ default: m[name] })));
+const student = from(() => import("./pages/student"));
+const admin = from(() => import("./pages/admin"));
+const legal = from(() => import("./pages/Legal"));
+
+const Auth = lazy(() => import("./pages/Auth"));
+const [Feed, News, Saved, Me, Links] = ["Feed", "News", "Saved", "Me", "Links"].map(student);
+const [AdminDashboard, AdminFeed, AdminJobs, AdminQuizzes] = ["AdminDashboard", "AdminFeed", "AdminJobs", "AdminQuizzes"].map(admin);
+const [Privacy, Terms, DataDeletion] = ["Privacy", "Terms", "DataDeletion"].map(legal);
 
 const homeFor = (user) => (user?.role === "admin" ? "/admin" : "/");
 
-// Only this site's own paths, never "//evil.com"
+// Only this site's own paths, never "//evil.com" or "/\\evil.com"
 const safeNext = (search) => {
   const next = new URLSearchParams(search).get("next") || "";
-  return next.startsWith("/") && !next.startsWith("//") ? next : "";
+  return /^\/(?![/\\])/.test(next) ? next : "";
 };
 
 // Everything past the landing page needs an account: a visitor is sent to sign up and comes
@@ -57,9 +51,9 @@ function App() {
     localStorage.setItem("theme", theme);
   }, [theme]);
 
-  // Every page load/refresh counts one visit. SPA navigation does not.
+  // Counts one visit per browser session
   useEffect(() => {
-    trackSiteView();
+    siteViews();
   }, []);
 
   useEffect(() => {
@@ -97,7 +91,7 @@ function App() {
         position="top-center"
         toastOptions={{
           style: {
-            background: theme === "dark" ? "#1c1c1f" : "#111114",
+            background: theme === "dark" ? "#1e2040" : "#15162a",
             color: "#ffffff",
             fontFamily: "var(--font)",
             fontSize: "14px",
@@ -118,8 +112,8 @@ function App() {
 
         {/* Sign in / sign up: nothing else on screen */}
         <Route element={<AuthLayout />}>
-          <Route path="/login" element={user ? <AfterAuth user={user} /> : <Login onLogin={loginUser} />} />
-          <Route path="/register" element={user ? <AfterAuth user={user} /> : <Register onLogin={loginUser} />} />
+          <Route path="/login" element={user ? <AfterAuth user={user} /> : <Auth onLogin={loginUser} />} />
+          <Route path="/register" element={user ? <AfterAuth user={user} /> : <Auth signup onLogin={loginUser} />} />
         </Route>
 
         {/* Students: the app with the bottom nav */}

@@ -32,7 +32,7 @@ function AdminQuizzes() {
 
   const fetchQuizzes = async () => {
     try {
-      const { data } = await axios.get("/api/quizzes?includeInactive=true");
+      const { data } = await axios.get("/api/quizzes");
       setQuizzes(data);
     } catch (error) {
       console.error("Error fetching quizzes:", error);

@@ -535,6 +535,7 @@ function AdminFeed() {
   useEffect(() => {
     if (!waiting) return;
     const timer = setInterval(async () => {
+      if (document.hidden) return; // each check reads the whole sheet
       const fresh = await load();
       fresh?.posts
         .filter((p) => waiting.split(",").includes(p.ID) && hasPreview(p))
@@ -548,6 +549,7 @@ function AdminFeed() {
     if (!run || run.status === "completed") return;
     const started = Date.now();
     const timer = setInterval(async () => {
+      if (document.hidden) return;
       try {
         const s = await call({ action: "publish-status" });
         // Ignore the previous run until GitHub registers the new one

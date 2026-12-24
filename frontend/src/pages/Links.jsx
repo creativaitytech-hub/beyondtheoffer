@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import axios from "axios";
 import usePageMeta from "../hooks/usePageMeta";
 import { daysUntil } from "../utils/deadline";
 import { parseSheetDeadline } from "../utils/sheetDate";
+import { getPublic } from "../utils/publicApi";
 import { SkeletonRows } from "../components/Skeleton";
 
 const KIND = { tech: "Tech", govt: "Govt", event: "Event", news: "News" };
@@ -16,11 +16,9 @@ function Links() {
 
   useEffect(() => {
     setState({ loading: true });
-    // A function on this site, not the backend API
-    axios
-      .get("/api/post-links", { baseURL: "", params: { id } })
-      .then(({ data }) => setState({ data }))
-      .catch((err) => setState({ error: err.response?.data?.message || "Links didn't load. Try again." }));
+    getPublic(`/api/post-links?id=${encodeURIComponent(id)}`)
+      .then((data) => setState({ data }))
+      .catch((err) => setState({ error: err.message || "Links didn't load. Try again." }));
   }, [id]);
 
   if (state.loading) return <SkeletonRows count={4} label="Loading links…" />;
@@ -59,7 +57,7 @@ function Links() {
                 {item.detail && <p className="row-meta">{item.detail}</p>}
                 <div className="row-actions">
                   <a href={item.link} target="_blank" rel="noopener noreferrer" className="apply">
-                    {item.kind === "news" ? "Read" : closed ? "View" : "Apply"} →
+                    {item.kind === "news" ? "Read" : closed ? "View" : "Apply"}
                   </a>
                 </div>
               </div>

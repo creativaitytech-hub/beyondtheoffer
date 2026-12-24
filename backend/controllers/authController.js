@@ -116,38 +116,25 @@ const getUsers = async (req, res) => {
   }
 };
 
-// @desc    Get total users count (public)
-// @route   GET /api/auth/users/count
-const getUsersCount = async (req, res) => {
-  try {
-    const count = await User.countDocuments();
-    res.json({ count });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
 // ── Auth Middleware ──────────────────────────────────────────────
 // Kept here to avoid creating a separate middleware/ folder.
+
+// The account behind an "Authorization: Bearer <jwt>" header. Throws on a bad or expired token.
+// Also used by frontend/api/admin-sheet.js, so its login check doesn't call a second function.
+const userFromHeader = (authorization) => {
+  const { id } = jwt.verify(authorization.split(" ")[1], process.env.JWT_SECRET);
+  return User.findById(id).select("-password");
+};
 
 // Protect routes — verify JWT token
 const protect = async (req, res, next) => {
   try {
-    let token;
-
-    if (
-      req.headers.authorization &&
-      req.headers.authorization.startsWith("Bearer")
-    ) {
-      token = req.headers.authorization.split(" ")[1];
-    }
-
-    if (!token) {
+    const { authorization } = req.headers;
+    if (!authorization?.startsWith("Bearer ")) {
       return res.status(401).json({ message: "Not authorized, no token" });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = await User.findById(decoded.id).select("-password");
+    req.user = await userFromHeader(authorization);
 
     if (!req.user) {
       return res.status(401).json({ message: "User not found" });
@@ -168,4 +155,4 @@ const adminOnly = (req, res, next) => {
   }
 };
 
-module.exports = { register, login, googleAuth, getMe, getUsers, getUsersCount, protect, adminOnly };
+module.exports = { register, login, googleAuth, getMe, getUsers, userFromHeader, protect, adminOnly };

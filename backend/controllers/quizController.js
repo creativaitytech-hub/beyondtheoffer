@@ -1,12 +1,10 @@
 const Quiz = require("../models/Quiz");
 
-// @desc    Get all quizzes
+// @desc    Every quiz, hidden ones included (admin only; the site reads /api/feed)
 // @route   GET /api/quizzes
 const getQuizzes = async (req, res) => {
   try {
-    // Items without isActive count as active. Admin pages pass ?includeInactive=true.
-    const filter = req.query.includeInactive === "true" ? {} : { isActive: { $ne: false } };
-    const quizzes = await Quiz.find(filter).sort({ createdAt: -1 });
+    const quizzes = await Quiz.find().sort({ createdAt: -1 }).lean();
     res.json(quizzes);
   } catch (error) {
     res.status(500).json({ message: error.message });

@@ -1,12 +1,10 @@
 const Job = require("../models/Job");
 
-// @desc    Get all jobs
+// @desc    Every job, hidden ones included (admin only; the site reads /api/feed)
 // @route   GET /api/jobs
 const getJobs = async (req, res) => {
   try {
-    // Items without isActive count as active. Admin pages pass ?includeInactive=true.
-    const filter = req.query.includeInactive === "true" ? {} : { isActive: { $ne: false } };
-    const jobs = await Job.find(filter).sort({ createdAt: -1 });
+    const jobs = await Job.find().sort({ createdAt: -1 }).lean();
     res.json(jobs);
   } catch (error) {
     res.status(500).json({ message: error.message });

@@ -1,4 +1,5 @@
 const News = require("../models/News");
+const sendCached = require("../cache");
 
 // @desc    Get latest active tech news
 // @route   GET /api/news
@@ -7,8 +8,10 @@ const getNews = async (req, res) => {
     const limit = Math.min(parseInt(req.query.limit, 10) || 30, 100);
     const news = await News.find({ isActive: { $ne: false } })
       .sort({ date: -1, createdAt: -1 })
-      .limit(limit);
-    res.json(news);
+      .limit(limit)
+      .select("date headline summary whyItMatters topic sourceName link")
+      .lean();
+    sendCached(res, news);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

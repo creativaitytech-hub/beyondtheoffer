@@ -4,7 +4,7 @@ const { protect, adminOnly } = require("../controllers/authController");
 
 const router = express.Router();
 
-router.get("/", getQuizzes);
+router.get("/", protect, adminOnly, getQuizzes);
 router.post("/", protect, adminOnly, createQuiz);
 router.put("/:id", protect, adminOnly, updateQuiz);
 router.delete("/:id", protect, adminOnly, deleteQuiz);

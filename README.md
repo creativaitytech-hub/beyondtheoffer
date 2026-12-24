@@ -1,161 +1,51 @@
 # BeyondTheOffer
 
-A full-stack MERN application to discover jobs and quizzes from platforms like Unstop, Naukri, LinkedIn, HackerRank, and more — all in one place.
+Free careers site for students and freshers in India: tech jobs, government notifications, hackathons
+and tech news, checked every morning and listed by deadline.
 
-## Features
+- Site: https://beyondtheoffer.vercel.app
+- Instagram: https://www.instagram.com/beyond_the.offer
 
-- **User Authentication** — Register & login with JWT-based auth
-- **Admin Panel** — Create, edit, and delete job and quiz postings
-- **User Panel** — Browse all jobs and quizzes with external apply/participate links
-- **Responsive Design** — Works on desktop, tablet, and mobile
-- **Dark Theme** — Modern glassmorphism UI with gradient accents
+## What's here
 
-## Tech Stack
-
-| Layer    | Technology                        |
-|----------|-----------------------------------|
-| Frontend | React 18, Vite, React Router      |
-| Backend  | Node.js, Express.js               |
-| Database | MongoDB (Mongoose ODM)            |
-| Auth     | JWT + bcryptjs                    |
-| Styling  | Vanilla CSS (custom design system)|
-
-## Project Structure
-
-```
-beyondtheoffer/
-├── frontend/          # React + Vite
-│   ├── src/
-│   │   ├── components/  # Navbar, Footer, Cards, Modal, etc.
-│   │   ├── pages/       # Home, Login, Register, Jobs, Quizzes, Admin pages
-│   │   ├── App.jsx      # Routes & auth state
-│   │   ├── main.jsx     # Entry point
-│   │   └── index.css    # Design system
-│   ├── .env
-│   └── vite.config.js
-│
-├── backend/           # Express API
-│   ├── controllers/   # Auth, Job, Quiz controllers
-│   ├── models/        # Mongoose schemas
-│   ├── routes/        # API route definitions
-│   ├── server.js      # Express + MongoDB setup
-│   ├── seed.js        # Admin seeding script
-│   └── .env
-│
-├── .gitignore
-└── README.md
-```
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js v18+
-- MongoDB Atlas account (or local MongoDB)
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/your-username/beyondtheoffer.git
-cd beyondtheoffer
-```
-
-### 2. Setup Backend
-
-```bash
-cd backend
-npm install
-```
-
-Create a `.env` file (or edit the existing one):
-
-```env
-MONGO_URI=mongodb+srv://<username>:<password>@cluster0.xxxxx.mongodb.net/beyondtheoffer
-JWT_SECRET=your_secret_key
-PORT=5000
-```
-
-Seed the admin user:
-
-```bash
-npm run seed
-```
-
-Start the backend:
-
-```bash
-npm run dev
-```
-
-### 3. Setup Frontend
-
-```bash
-cd frontend
-npm install
-```
-
-Create a `.env` file (or edit the existing one):
-
-```env
-VITE_API_URL=http://localhost:5000/api
-```
-
-Start the frontend:
-
-```bash
-npm run dev
-```
-
-The app will be running at `http://localhost:3000`.
-
-### Default Admin Credentials
-
-| Email                      | Password  |
-|----------------------------|-----------|
-| admin@beyondtheoffer.com   | admin123  |
-
-> ⚠️ Change the admin password after first login.
-
-## Deployment
-
-### Frontend → Vercel
-
-1. Push code to GitHub
-2. Import the `frontend/` folder in [Vercel](https://vercel.com)
-3. Set environment variable: `VITE_API_URL=https://your-backend-url.onrender.com/api`
-4. Deploy
-
-### Backend → Render
-
-1. Create a new **Web Service** on [Render](https://render.com)
-2. Point it to the `backend/` folder
-3. Set environment variables: `MONGO_URI`, `JWT_SECRET`, `PORT`
-4. Set build command: `npm install`
-5. Set start command: `npm start`
-6. Deploy
-
-### Database → MongoDB Atlas
-
-1. Create a free cluster at [MongoDB Atlas](https://www.mongodb.com/atlas)
-2. Create a database user and whitelist your IP (or allow all with `0.0.0.0/0`)
-3. Copy the connection string and use it as `MONGO_URI`
-
-## Automation (daily feed + Instagram)
-
-The full setup guide (accounts, keys, sheet layout, deploy, daily routine) is in [READMEINSTA.md](READMEINSTA.md). This section lists what is built and the details that guide doesn't cover.
-
-### What runs where
-
-| Piece | File | Runs on |
+| Folder | What it is | Runs on |
 |---|---|---|
-| Sheet → MongoDB sync | `automation/sync.js` | GitHub Actions `sync.yml` (7:30 AM IST, then every 6 h) |
-| Instagram publisher (carousel, story, reel) | `automation/publish.js` | GitHub Actions `publish.yml` (every 30 min, posts only in slots) |
-| Reel builder | `automation/reels.js` | Called by the publisher (Playwright + ffmpeg) |
-| Daily insights | `automation/insights.js` | Run by `sync.yml` at the 02:00 UTC run |
-| Comment replies + "Comment JOB" DMs | `frontend/api/instagram-webhook.js` | Vercel function in the frontend project |
-| News API | `GET /api/news` | Existing backend |
+| `frontend/` | React + Vite site, plus `api/` (serverless functions) | Vercel, one project |
+| `backend/` | Express + Mongoose API, served by `frontend/api/index.js` | The same Vercel project |
+| `automation/` | Google Sheet → MongoDB sync, Instagram and WhatsApp posting | GitHub Actions |
+| `docs/` | Daily research task, Meta app review, Instagram notes | |
 
-Shared code for Google Sheets, Instagram and the reply rules lives in `frontend/api/_lib/`, because Vercel only bundles files inside the frontend project. `automation/lib/` re-exports it, so the webhook and the scripts follow the same rules. There are no extra npm dependencies: Google auth, Cloudinary and Instagram all use built-in `crypto` and `fetch`.
+## Run it locally
+
+```bash
+cd backend && npm install && npm run dev      # API on :5000
+cd frontend && npm install && npm run dev     # site on :3000, /api goes to :5000
+```
+
+`backend/.env` needs `MONGO_URI`, `JWT_SECRET` and `PORT=5000`. `frontend/.env` needs `VITE_GOOGLE_CLIENT_ID`.
+`npm run seed` in `backend/` creates the admin, or sets a new admin password.
+
+## Deploy
+
+**Vercel**: import this repo, set **Root Directory** to `frontend` and keep "Include files outside the root
+directory" on. `node automation/set-vercel-env.cjs` writes every variable to `automation/secrets/vercel.env`;
+import that file under Settings → Environment Variables. Everything else is in `frontend/vercel.json`.
+
+**GitHub Actions**: `node automation/set-github-secrets.cjs` copies the secrets (needs `gh auth login`). It
+leaves `DRY_RUN=true`, so nothing is posted until you set that variable to `false`. Keep the repo public:
+the comment replies run all day, which only fits GitHub's free minutes on a public repo.
+
+### Staying inside Vercel's free plan
+
+- Public data (`/api/feed`, `/api/news`, `/api/views`, `/api/post-links`) is cached on Vercel's CDN and fetched
+  without a login header, because the CDN never caches a request that has one.
+- One project, one hop: the API is a function next to the site, in Mumbai like the database.
+- Never poll a Vercel function on a timer. That is what paused the old project in December 2026.
+- Pushes that don't touch `frontend/` or `backend/` don't start a build.
+
+## Automation
+
+The setup guide (accounts, keys, sheet layout, daily routine) is in [READMEINSTA.md](READMEINSTA.md).
 
 ### Try it locally without any keys
 
@@ -186,9 +76,8 @@ npm run reel:sample                  # needs ffmpeg on PATH (or set FFMPEG_PATH)
 ### How the site treats synced items
 
 - Only `Status=Active` rows with `Verified` set to Official or Multi-source are synced. Rows are never deleted. Expired rows and passed deadlines get `isActive=false`, and the public lists hide them.
-- Admin pages request `?includeInactive=true` so they still see hidden items. Synced items show an **Auto** tag, and hidden ones a **Hidden** tag.
+- Admin pages list everything, hidden items included. Synced items show an **Auto** tag, and hidden ones a **Hidden** tag.
 - Editing an item in the admin panel sets `adminEdited=true`, and the sync never touches it again.
-- The backend is deployed on Vercel (`backend/vercel.json`), not Render. Nothing in the automation depends on which one you use.
 
 ## License
 

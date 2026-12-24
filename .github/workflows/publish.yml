@@ -83,11 +83,11 @@ jobs:
         working-directory: automation
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
-      # Footage and music for job reels (only used when a reel has no approved preview)
+      # Music for job reels (only used when a reel has no approved preview)
       - uses: actions/cache@v4
         with:
           path: automation/renders/_broll
-          key: broll-${{ hashFiles('automation/lib/broll.js', 'automation/lib/music.js') }}
+          key: broll-${{ hashFiles('automation/lib/music.js') }}
           restore-keys: broll-
 
       # Cheap check first so most 30-minute runs finish in seconds

@@ -181,5 +181,5 @@ company, while lists of several companies stay at the page's normal reach. So:
   one **Carousel** with the rest. A post can hold up to 8 openings now.
 - `refresh.js` (after every sync) does the same to today's and yesterday's drafts from the daily
   task. Approved and published posts are never split.
-- Each job reel spotlights its one opening (`lib/brollReel.js`); the carousel keeps 5+ smaller
+- Each job reel spotlights its one opening (`lib/metroReel.js`); the carousel keeps 5+ smaller
   companies, as the daily task drafts them.

@@ -1,5 +1,5 @@
 // Copies automation/.env (plus the Google key as GOOGLE_SA_JSON_B64) into
-// GitHub Actions secrets for ar-pitha/BeyondtheOffer. Prints key names only.
+// GitHub Actions secrets for creativaitytech-hub/beyondtheoffer. Prints key names only.
 // Run from the repo root:  node automation/set-github-secrets.cjs
 // Only some keys (nothing else is touched, DRY_RUN included):
 //   node automation/set-github-secrets.cjs YT_CLIENT_ID YT_CLIENT_SECRET YT_REFRESH_TOKEN
@@ -8,7 +8,7 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 
 const dir = __dirname;
-const REPO = process.env.REPO || "ar-pitha/BeyondtheOffer";
+const REPO = process.env.REPO || "creativaitytech-hub/beyondtheoffer";
 const env = require(path.join(dir, "node_modules", "dotenv")).parse(fs.readFileSync(path.join(dir, ".env")));
 const KEYS = [
   "MONGO_URI", "AUTOMATION_USER_EMAIL", "SHEET_ID",

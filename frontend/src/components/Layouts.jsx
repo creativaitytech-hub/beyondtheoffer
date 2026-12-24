@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Outlet, Link, NavLink } from "react-router-dom";
+import { Suspense, useEffect, useState } from "react";
+import { Outlet as RouteOutlet, Link, NavLink } from "react-router-dom";
 import {
   HiOutlineHome, HiHome,
   HiOutlineNewspaper, HiNewspaper,
@@ -10,11 +10,18 @@ import {
   HiOutlineLightningBolt, HiLightningBolt,
 } from "react-icons/hi";
 import { FaInstagram } from "react-icons/fa";
-import { trackSiteView } from "../utils/siteViews";
+import { siteViews } from "../utils/publicApi";
+
+// Header and tabs stay on screen while a page's code arrives
+const Outlet = () => (
+  <Suspense fallback={<div className="page-wait" role="status"><span className="sr-only">Loading…</span></div>}>
+    <RouteOutlet />
+  </Suspense>
+);
 
 const Brand = ({ to = "/" }) => (
   <Link to={to} className="brand">
-    <img src="/image.png" alt="" />
+    <img src="/logo.webp" alt="" width="28" height="28" />
     BeyondTheOffer
   </Link>
 );
@@ -24,7 +31,7 @@ export function PublicLayout({ user }) {
   const [views, setViews] = useState(null);
 
   useEffect(() => {
-    trackSiteView().then((total) => {
+    siteViews().then((total) => {
       if (typeof total === "number") setViews(total);
     });
   }, []);
@@ -35,11 +42,11 @@ export function PublicLayout({ user }) {
         <Brand />
         <nav className="public-actions">
           {user ? (
-            <Link to={user.role === "admin" ? "/admin" : "/"} className="btn btn-dark btn-sm">Open app</Link>
+            <Link to={user.role === "admin" ? "/admin" : "/"} className="btn btn-primary btn-sm">Open app</Link>
           ) : (
             <>
               <Link to="/login" className="btn btn-secondary btn-sm">Log in</Link>
-              <Link to="/register" className="btn btn-dark btn-sm">Sign up</Link>
+              <Link to="/register" className="btn btn-primary btn-sm">Sign up</Link>
             </>
           )}
         </nav>
@@ -49,12 +56,10 @@ export function PublicLayout({ user }) {
       </main>
       <footer className="public-foot">
         <span>© {new Date().getFullYear()} BeyondTheOffer</span>
-        <span className="public-foot-views">
-          Site visits: {views === null ? "000000" : String(views).padStart(6, "0")}
-        </span>
+        {views !== null && <span className="public-foot-views">{views.toLocaleString("en-IN")} visits</span>}
         <a href="https://www.instagram.com/beyond_the.offer" target="_blank" rel="noopener noreferrer">Instagram</a>
-          <Link to="/privacy">Privacy</Link>
-          <Link to="/terms">Terms</Link>
+        <Link to="/privacy">Privacy</Link>
+        <Link to="/terms">Terms</Link>
       </footer>
     </div>
   );

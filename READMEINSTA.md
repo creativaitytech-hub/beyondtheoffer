@@ -15,7 +15,7 @@ Daily jobs, government notifications, hackathons and tech news are collected int
  MongoDB Atlas (Job, Quiz, News)      render slides → Cloudinary → Instagram API
         │                                  │
         ▼                                  ▼
- Express API (Render) → React site    Instagram post
+ Express API (Vercel) → React site    Instagram post
  (existing, unchanged flow)                │ comments
                                            ▼
                          Vercel function: frontend/api/instagram-webhook.js
@@ -27,8 +27,8 @@ Daily jobs, government notifications, hackathons and tech news are collected int
 | Research and drafts | Claude scheduled task | Already running daily at 6:36 AM IST |
 | Sheet → MongoDB sync | GitHub Actions (`sync.yml`) | 7:30 AM IST and every 6 hours |
 | Publisher | GitHub Actions (`publish.yml`) | Every 30 min; posts only in slots |
-| Instagram webhook | Vercel function in `frontend/api/` | Always on (Render free tier sleeps) |
-| Website + admin | Existing Vercel + Render + Atlas | Unchanged; shows synced items too |
+| Instagram webhook | Vercel function in `frontend/api/` | Always on |
+| Website + admin | Vercel + Atlas | Unchanged; shows synced items too |
 
 ### New folders and files
 
@@ -240,126 +240,10 @@ One-time setup:
 
 Each upload uses about 1,600 of the default 10,000 daily quota units (about 6 uploads a day).
 
-### Build phases (prompts for your coding agent)
-
-Paste one phase at a time.
-
-#### Phase 1: Models and Sheet → MongoDB sync
-
-```
-Repo: beyondtheoffer (MERN). frontend/ = React 18 + Vite (Vercel), backend/ = Express + Mongoose (Render), MongoDB Atlas. Admin panel creates/edits/deletes jobs and quizzes.
-
-Goal of this phase: sync rows from a Google Sheet into MongoDB so they appear on the existing site. NON-DESTRUCTIVE: do not remove or rename existing fields, routes, pages or behavior. Only add optional fields, new files and new routes.
-
-Step 1 — Inspect first and report before writing code:
-- backend/models (Job, Quiz, User): every field, which are required, enums.
-- backend/routes and controllers for jobs/quizzes: what the frontend lists and how (sorting, filters, pagination).
-- Whether any .env file is tracked by git (`git ls-files | grep .env`). If yes, tell me; do not print secrets.
-
-Step 2 — Extend models with OPTIONAL fields only:
-- Job: externalId (String, unique sparse), origin ('admin' | 'auto', default 'admin'), jobKind ('tech' | 'govt'), sector, eligibility, location, salary, deadline (Date), verified ('Official' | 'Multi-source' | 'Single-source'), sourceName, isActive (Boolean, default true), extra (Mixed).
-- Quiz: externalId, origin, eventType (hackathon/quiz/ctf/contest), organiser, prizes, deadline, verified, isActive.
-- New model News: externalId (unique), date, headline, summary, whyItMatters, topic, sourceName, link, isActive.
-- If existing required fields would block auto items, map sheet values into them (e.g. title = Role + " – " + Company). Never make an existing field optional.
-
-Step 3 — automation/ package (Node 18+, ESM, googleapis or google-spreadsheet, mongoose, dotenv):
-- lib/sheets.js: read a tab as an array of objects keyed by header; update cells by ID. Credentials from GOOGLE_SA_JSON_PATH or GOOGLE_SA_JSON_B64.
-- lib/mongo.js: connect with MONGO_URI, reuse the backend Mongoose models (import from ../backend/models).
-- sync.js:
-  - Tech_Jobs + Govt_Jobs → Job (jobKind tech/govt); Hackathons_Quizzes → Quiz; Tech_News → News.
-  - Only rows with Status=Active AND Verified in (Official, Multi-source). Flag --include-single.
-  - Upsert by externalId = sheet ID. origin='auto'.
-  - Rows now Expired in the sheet, or whose deadline has passed → isActive=false (never delete).
-  - Never overwrite fields on a document an admin has edited: add an `adminEdited` boolean set by the existing admin update controller, and skip those documents.
-  - --dry-run prints a summary (created / updated / deactivated) without writing.
-- .env.example, README notes.
-
-Step 4 — backend: GET /api/news (active, newest first, limit 30). Make the existing job/quiz list endpoints hide isActive=false items (items without the field count as active).
-
-Run sync.js --dry-run against the real sheet, show the summary, then STOP and summarize changed and added files.
-```
-
-#### Phase 2: Website updates (non-destructive)
-
-```
-Continue beyondtheoffer. Phase 1 is done. Frontend only, plus small read-only API filters if needed. Do not remove or restyle existing pages; reuse the existing design system in index.css.
-
-1. Jobs page: add filter tabs All · Tech · Govt (jobKind) and filters for sector, location and batch. Show a "Closes in N days" badge from deadline and a small Verified badge (Official / Multi-source). Items without the new fields render exactly as before.
-2. Quizzes page: show eventType chips (Hackathon / Quiz / CTF) and the deadline badge.
-3. New Tech News page (/news) with cards: headline, summary, "why it matters", source link. Add it to the Navbar without changing the other links.
-4. Home page: a "Closing this week" strip (top 6 active jobs/quizzes by deadline).
-5. Admin panel: show an "Auto" tag on origin='auto' items. Editing an auto item sets adminEdited=true.
-6. SEO: page titles/descriptions; JobPosting JSON-LD on job cards.
-
-STOP after it works locally and summarize.
-```
-
-#### Phase 3: Instagram publisher
-
-```
-Continue beyondtheoffer. Phases 1–2 are done. Extend automation/ only.
-
-1. templates/carousel.html + brand.json: 1080x1350 (4:5) slides matching the site's dark glassmorphism style. Variants: cover, item, CTA. Footer "@beyond_the.offer · link in bio".
-2. lib/render.js: parse Content_Queue.Slides_or_Script ("Slide N: ..." lines, fields split by "|") and render each slide with Playwright to JPEG (quality 90). Instagram accepts JPEG only. Output to automation/renders/<CQ-ID>/.
-3. lib/cloudinary.js: upload to folder beyondtheoffer/<CQ-ID>/ and return secure URLs.
-4. lib/instagram.js (IG_API_BASE + IG_API_VERSION):
-   - createImageContainer(url, {isCarouselItem}); createCarouselContainer(childIds, caption) (max 20 items)
-   - waitUntilFinished(id): poll status_code once a minute, max 5 minutes
-   - publish(creationId) → media id; getPermalink(id)
-   - getPublishingLimit() via /<IG_ID>/content_publishing_limit
-   - refreshToken(): when the token is older than 50 days, refresh it and log a clear message to update the secret
-5. publish.js:
-   - pick ONE Content_Queue row: Status=Approved, Format=Carousel, Scheduled_Time_IST empty or <= now. If empty, publish only within POST_SLOTS_IST (±20 min).
-   - caption = Caption + "\n\n" + Hashtags
-   - success → Status=Published, IG_Post_Link=permalink, Design_Link=first image URL, Posted_On_IG=Y on every row in Item_IDs, note in Run_Log
-   - failure → keep Approved, write the error to Run_Log; stop retrying after 3 failed runs
-   - --dry-run / DRY_RUN=true: render + upload, no publish
-6. .github/workflows/publish.yml: cron "*/30 * * * *" + workflow_dispatch; Node 20 with npm cache in automation/; `npx playwright install --with-deps chromium`; `node publish.js`; env from GitHub Secrets.
-7. .github/workflows/sync.yml: cron "0 2,8,14,20 * * *" (UTC = 7:30 AM IST and every 6 h) + workflow_dispatch; `node sync.js`.
-
-Dry-run one Approved row, show me the JPEGs, then STOP and summarize.
-```
-
-#### Phase 4: Comment replies and DMs (Vercel function)
-
-```
-Continue beyondtheoffer. Phases 1–3 are done.
-
-1. frontend/api/instagram-webhook.js (Vercel Node serverless function; must not affect the Vite build):
-   - GET: verify hub.mode=subscribe and hub.verify_token === IG_WEBHOOK_VERIFY_TOKEN; return hub.challenge.
-   - POST: verify X-Hub-Signature-256 (HMAC-SHA256 with IG_APP_SECRET) on the raw body; reject mismatches. Handle "comments" and "messages" changes. Respond quickly.
-   - Confirm that vercel.json/rewrites for the SPA do not swallow /api/* routes; adjust only if needed.
-2. Rules (put them in automation/lib/replies.js, shared or copied into the function):
-   - Comment contains JOB / INTERN / LINK / AI → private reply DM (recipient = comment_id) with WEBSITE_URL and the apply links for that post (IG_Post_Link → Content_Queue row → Item_IDs → sheet links). Then a public reply: "Sent you the links in DM 📩".
-   - Thanks/emoji → short friendly reply.
-   - Questions → if ANTHROPIC_API_KEY is set, draft a reply (max 2 sentences, only facts from the post and the website link); otherwise leave it.
-   - Never reply to our own comments or twice to the same comment. Skip rude, spam, political or personal comments; log them for manual review.
-3. Log every event to a new sheet tab Comments_Log (create if missing): Time_IST, Comment_ID, Media_ID, Username, Text, Action, Reply_Text, Status.
-
-Explain how to test with `vercel dev` + ngrok, then STOP and summarize.
-```
-
-#### Phase 5: Reels, stories, insights
-
-```
-Continue beyondtheoffer. Phases 1–4 are done. Extend automation/ only.
-
-1. reels.js: turn a Content_Queue Reel script (HOOK/POINT/CTA lines) into a 1080x1920 MP4 (H.264, 30fps, 30–45s). Render text cards with Playwright and stitch them with ffmpeg (fades, on-screen captions; optional royalty-free track from automation/assets/).
-2. Publish reels with media_type=REELS using resumable upload (upload_type=resumable → rupload.facebook.com) so no public video hosting is needed. Add Format=Reel to publish.js.
-3. Stories: Format=Story → 1080x1920 JPEG frames → media_type=STORIES.
-4. insights.js (once a day from sync.yml): per-media reach, saves, shares, likes, comments and account followers → new sheet tab Insights (create if missing).
-
-Dry-run one reel, show me the MP4, then STOP and summarize.
-```
-
 ### Deploy
 
-1. Commit and push. Phases are non-destructive, so the existing Vercel and Render deploys keep working.
-2. GitHub → **Settings → Secrets and variables → Actions** → add every variable from `automation/.env`. Use `GOOGLE_SA_JSON_B64`, not the file path.
-3. Vercel (frontend project) → add the webhook variables listed above → redeploy.
-4. Meta app → webhook URL `https://beyondtheoffer.vercel.app/api/instagram-webhook` → verify → subscribe to comments and messages.
-5. Run **Actions → sync → Run workflow** and check the site.
-6. Run **Actions → publish → Run workflow** with `DRY_RUN=true`, check the renders, then set `DRY_RUN=false`.
+See [README.md](README.md#deploy). The Meta app's webhook URL is `https://beyondtheoffer.vercel.app/api/instagram-webhook`,
+subscribed to comments and messages.
 
 ### Daily routine
 
@@ -395,15 +279,8 @@ Dry-run one reel, show me the MP4, then STOP and summarize.
 | Admin edits overwritten | Check that `adminEdited` is set by the admin update controller |
 ### Automatic comment sync
 
-The existing **Post now** action still asks for confirmation before publishing.
-The existing manual **Sync Instagram replies** button remains available.
-
-Automatic comment synchronization runs every 10 minutes through
-`.github/workflows/instagram-replies.yml`. Add the same random value to the
-GitHub Actions secret `INSTAGRAM_SYNC_SECRET` and the Vercel environment variable
-`INSTAGRAM_SYNC_SECRET`. The workflow calls the existing admin-sheet endpoint and
-retries for about a minute when Vercel or Google Sheets is briefly unavailable;
-sheet calls also retry 429/5xx errors themselves.
+`.github/workflows/instagram-replies.yml` runs `automation/comments.js` in GitHub Actions all day and answers
+new comments every minute. It must not call Vercel: polling a function used up the free plan.
 
 ### Comment → DM with a follow check (free, no ManyChat)
 
@@ -456,6 +333,6 @@ post cannot reach Instagram before the admin confirms its generated output.
 
 If preview generation shows `GitHub 403`, update the Vercel
 `GH_DISPATCH_TOKEN`. For a fine-grained token, grant access to
-`ar-pitha/BeyondTheOffer`, enable **Actions: Read and write**, and ensure the
+`creativaitytech-hub/beyondtheoffer`, enable **Actions: Read and write**, and ensure the
 token owner can run workflows. A classic token needs the repository workflow
 permission. Do not paste the token into chat or source code.

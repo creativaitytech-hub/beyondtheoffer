@@ -1,52 +1,53 @@
-// Copies the webhook settings from automation/.env (plus the Google key as
-// GOOGLE_SA_JSON_B64) into the Vercel *frontend* project's Production env.
-// Prints names only. Run from the repo root:
-//   npx vercel login                      (once)
-//   node automation/set-vercel-env.cjs
+// Collects every variable the Vercel project needs into automation/secrets/vercel.env (git-ignored).
+// In Vercel: Project → Settings → Environment Variables → Import .env → pick that file.
+// Run again after changing a key: the login secret and the cron secret stay the same.
+// Prints names only. Run from the repo root:  node automation/set-vercel-env.cjs
+const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
-const { spawnSync } = require("child_process");
 
 const dir = __dirname;
-const frontend = path.join(dir, "..", "frontend");
-const PROJECT = process.env.VERCEL_PROJECT || "beyondtheoffer";
-const env = require(path.join(dir, "node_modules", "dotenv")).parse(fs.readFileSync(path.join(dir, ".env")));
+const root = path.join(dir, "..");
+const { parse } = require(path.join(dir, "node_modules", "dotenv"));
+const read = (file) => (fs.existsSync(path.join(root, file)) ? parse(fs.readFileSync(path.join(root, file))) : {});
+
+const auto = read("automation/.env");
+const api = read("backend/.env");
+const site = read("frontend/.env");
+const before = read("automation/secrets/vercel.env");
+const random = () => crypto.randomBytes(32).toString("hex");
 
 const vars = {
-  IG_WEBHOOK_VERIFY_TOKEN: env.IG_WEBHOOK_VERIFY_TOKEN,
-  IG_APP_SECRET: env.IG_APP_SECRET,
-  IG_ACCESS_TOKEN: env.IG_ACCESS_TOKEN,
-  IG_USER_ID: env.IG_USER_ID,
-  IG_API_BASE: env.IG_API_BASE,
-  IG_API_VERSION: env.IG_API_VERSION,
-  SHEET_ID: env.SHEET_ID,
-  WEBSITE_URL: env.WEBSITE_URL,
-  TIMEZONE: env.TIMEZONE,
-  POST_SLOTS_IST: env.POST_SLOTS_IST,
-  // Post now button in /admin/feed: fine-grained token, this repo only, Actions read and write
-  GH_DISPATCH_TOKEN: env.GH_DISPATCH_TOKEN,
+  // Website and API
+  MONGO_URI: api.MONGO_URI || auto.MONGO_URI,
+  // Signs logins. New for this project, so everyone logs in once more after the move
+  JWT_SECRET: before.JWT_SECRET || random(),
+  VITE_GOOGLE_CLIENT_ID: site.VITE_GOOGLE_CLIENT_ID,
+  // Admin board, post links and the Instagram webhook
+  SHEET_ID: auto.SHEET_ID,
+  GOOGLE_SA_JSON_B64: auto.GOOGLE_SA_JSON_B64,
+  IG_WEBHOOK_VERIFY_TOKEN: auto.IG_WEBHOOK_VERIFY_TOKEN,
+  IG_APP_SECRET: auto.IG_APP_SECRET,
+  IG_ACCESS_TOKEN: auto.IG_ACCESS_TOKEN,
+  IG_USER_ID: auto.IG_USER_ID,
+  IG_API_BASE: auto.IG_API_BASE,
+  IG_API_VERSION: auto.IG_API_VERSION,
+  WEBSITE_URL: auto.WEBSITE_URL,
+  TIMEZONE: auto.TIMEZONE,
+  POST_SLOTS_IST: auto.POST_SLOTS_IST,
+  // "Post now" in /admin/feed: a fine-grained GitHub token for this repo, Actions read and write
+  GH_DISPATCH_TOKEN: auto.GH_DISPATCH_TOKEN,
+  // Lets Vercel's daily cron start the news run
+  CRON_SECRET: before.CRON_SECRET || random(),
 };
 const keyFile = path.join(dir, "secrets", "google-sa.json");
 if (fs.existsSync(keyFile)) vars.GOOGLE_SA_JSON_B64 = fs.readFileSync(keyFile).toString("base64");
 
-const vercel = (args, input) =>
-  spawnSync("npx", ["--yes", "vercel", ...args], { cwd: frontend, input, encoding: "utf8", shell: process.platform === "win32" });
+const filled = Object.entries(vars).filter(([, v]) => v?.trim());
+const out = path.join(dir, "secrets", "vercel.env");
+fs.mkdirSync(path.dirname(out), { recursive: true });
+fs.writeFileSync(out, filled.map(([k, v]) => `${k}="${v.trim()}"`).join("\n") + "\n");
 
-// Link frontend/ to the existing Vercel project (creates frontend/.vercel, git-ignored by Vercel)
-const link = vercel(["link", "--yes", "--project", PROJECT]);
-if (link.status !== 0) {
-  console.error(`Could not link to Vercel project "${PROJECT}". Run "npx vercel login" first.\n${(link.stderr || "").trim()}`);
-  process.exit(1);
-}
-console.log(`Linked to Vercel project ${PROJECT}`);
-
-for (const [name, value] of Object.entries(vars)) {
-  if (!value || !value.trim()) {
-    console.log(`skip ${name} (empty in automation/.env)`);
-    continue;
-  }
-  vercel(["env", "rm", name, "production", "--yes"]); // replace if it already exists
-  const r = vercel(["env", "add", name, "production"], value.trim());
-  console.log(`${r.status === 0 ? "set " : "FAIL"} ${name}${r.status === 0 ? "" : `: ${(r.stderr || "").trim().split("\n").pop()}`}`);
-}
-console.log("\nVariables apply to the next deployment. Tell Claude to trigger a redeploy, or click Redeploy in Vercel.");
+console.log(`Wrote ${out}\n  ${filled.map(([k]) => k).join("\n  ")}`);
+const missing = Object.keys(vars).filter((k) => !vars[k]?.trim());
+if (missing.length) console.log(`Missing: ${missing.join(", ")}`);

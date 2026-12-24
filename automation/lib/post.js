@@ -295,7 +295,7 @@ async function attachImages(deck) {
 }
 
 // Renders every slide to a 1440x1800 JPEG in outDir and returns the file paths
-// The cards a post goes out with. Shared by the carousel and the job reel (lib/brollReel.js).
+// The cards a post goes out with. Shared by the carousel and the job reel (lib/metroReel.js).
 export async function postDeck(row, { category = "tech", items } = {}) {
   // Openings that have closed, or that an earlier post already covered, are left out:
   // the same opening never goes out twice

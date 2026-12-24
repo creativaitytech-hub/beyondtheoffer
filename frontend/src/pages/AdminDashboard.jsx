@@ -13,8 +13,8 @@ function AdminDashboard() {
     const fetchStats = async () => {
       try {
         const [jobsRes, quizzesRes, usersRes, newsRes] = await Promise.all([
-          axios.get("/api/jobs?includeInactive=true"),
-          axios.get("/api/quizzes?includeInactive=true"),
+          axios.get("/api/jobs"),
+          axios.get("/api/quizzes"),
           axios.get("/api/auth/users"),
           axios.get("/api/news?limit=100").catch(() => ({ data: [] })),
         ]);

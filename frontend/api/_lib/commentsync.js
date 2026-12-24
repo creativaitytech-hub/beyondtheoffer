@@ -1,8 +1,7 @@
 // Answers the comments under our published posts that have no reply yet: DM the apply links (follow
 // check in followgate.js), then a public reply, and log each one in Comments_Log. The webhook does the
 // same within seconds; this catches whatever it missed. Run by automation/comments.js from GitHub
-// Actions every minute, so it keeps working while the Vercel functions are down, and by the
-// admin "sync-comments" action.
+// Actions every minute, never on Vercel: polling a function used up the plan.
 
 import { readTab, appendRow, updateRow, nowInZone } from "./sheets.js";
 import { listUserMedia, listMediaComments, permalinkKey, replyToComment } from "./instagram.js";

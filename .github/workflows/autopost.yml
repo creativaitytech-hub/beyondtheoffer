@@ -94,7 +94,7 @@ jobs:
         if: env.SLOT == 'reel'
         with:
           path: automation/renders/_broll
-          key: broll-${{ hashFiles('automation/lib/broll.js', 'automation/lib/music.js') }}
+          key: broll-${{ hashFiles('automation/lib/music.js') }}
           restore-keys: broll-
 
       - name: Post

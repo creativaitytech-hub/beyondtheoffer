@@ -9,18 +9,19 @@ government job notifications, hackathons/quizzes, and tech news. The site is a
 MERN app plus a Google-Sheets → MongoDB → Instagram automation pipeline.
 
 Live site: https://beyondtheoffer.vercel.app
-Repo: https://github.com/ar-pitha/BeyondTheOffer (branch `main`)
+Repo: https://github.com/creativaitytech-hub/beyondtheoffer (branch `main`)
 Instagram: https://www.instagram.com/beyond_the.offer
 
 ## Layout
 
 ```
-frontend/     React 18 + Vite SPA (Vercel project, also hosts serverless functions)
-  api/        Vercel functions: instagram-webhook, admin-sheet, post-links
+frontend/     React 18 + Vite SPA (the one Vercel project, root directory `frontend`)
+  api/        Vercel functions: index (the whole backend/ API), instagram-webhook, admin-sheet, post-links
   api/_lib/   Shared sheets/instagram/replies code (bundled by Vercel)
   src/        pages, components, hooks, utils, index.css design system
-backend/      Express + Mongoose API (deployed to Vercel via backend/vercel.json)
-  controllers/ authController, jobController, quizController, newsController
+backend/      Express + Mongoose API, served by frontend/api/index.js
+  db.js, cache.js  shared connection; CDN cache headers for public answers
+  controllers/ auth, feed, job, quiz, news, view
   models/      User, Job, Quiz, News
   routes/      authRoutes etc.  server.js exports the app (no listen on Vercel)
 automation/   Node scripts run by GitHub Actions (sync, publish, reels, insights)
@@ -33,7 +34,7 @@ docs/         meta-app-review.md (Meta Advanced Access submission notes)
 ## Commands
 
 - Backend dev: `cd backend; npm install; npm run dev` (port 5000, nodemon)
-- Backend seed admin: `cd backend; npm run seed`
+- Backend seed admin: `cd backend; npm run seed` (asks for the email and password; also resets an existing admin's)
 - Frontend dev: `cd frontend; npm install; npm run dev` (port 3000, Vite proxies `/api` → :5000)
 - Frontend build: `cd frontend; npm run build`
 - Automation: `cd automation; npm install; npx playwright install chromium`
@@ -50,10 +51,10 @@ for automation. Do not invent a test framework.
 ## Environment (names only — never print values)
 
 - backend/.env: `MONGO_URI`, `JWT_SECRET`, `PORT`
-- frontend/.env(.local): `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID`
-- frontend Vercel env: `SHEET_ID`, `GOOGLE_SA_JSON_B64`, `ADMIN_API_URL`/`VITE_API_URL`,
-  `IG_*`, `WEBSITE_URL`, `AI_REPLY_MODE`, `ANTHROPIC_MODEL`, `GH_DISPATCH_TOKEN`,
-  `POST_SLOTS_IST`
+- frontend/.env: `VITE_GOOGLE_CLIENT_ID`
+- Vercel env (`node automation/set-vercel-env.cjs` collects them): `MONGO_URI`, `JWT_SECRET`,
+  `VITE_GOOGLE_CLIENT_ID`, `SHEET_ID`, `GOOGLE_SA_JSON_B64`, `IG_*`, `WEBSITE_URL`, `GH_DISPATCH_TOKEN`,
+  `CRON_SECRET`, `POST_SLOTS_IST`, optional `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `AI_REPLY_MODE`
 - automation/.env: see `automation/.env.example` (Mongo, Sheets, IG, Cloudinary, GH token)
 
 `.env`, `automation/secrets/`, `automation/renders/`, `node_modules`, `dist`,
@@ -66,11 +67,12 @@ Base `/api`. Auth via `Authorization: Bearer <jwt>` (`protect` + `adminOnly` liv
 `controllers/authController.js`).
 
 - `POST /auth/register`, `POST /auth/login`, `POST /auth/google`
-- `GET /auth/me` (auth), `GET /auth/users/count` (public), `GET /auth/users` (admin)
-- `GET /jobs`, `POST/PUT/DELETE /jobs/:id` (writes admin-only)
-- `GET /quizzes`, `POST/PUT/DELETE /quizzes/:id` (writes admin-only)
+- `GET /auth/me` (auth), `GET /auth/users` (admin)
+- `GET /feed` (public, CDN-cached: open jobs, events and the student count, only the fields the site shows)
+- `GET/POST /jobs`, `PUT/DELETE /jobs/:id` (admin only; the list includes hidden items)
+- `GET/POST /quizzes`, `PUT/DELETE /quizzes/:id` (admin only; the list includes hidden items)
 - `GET /news?limit=`, `DELETE /news/:id` (soft-hides, admin-only)
-- `GET /views` (total site visits), `POST /views` (records one visit; public)
+- `GET /views` (total site visits), `POST /views` (records one visit per browser session; public)
 
 Models: `User` (hashes password with bcrypt; JWT 1d or 100y if `rememberMe`),
 `Job` (`postedBy` required; `jobKind` tech|govt; optional auto fields `externalId`,
@@ -81,9 +83,10 @@ event types hackathon|quiz|ctf|contest), `News` (`externalId` unique),
 ## Frontend
 
 `src/App.jsx` owns auth state (localStorage/sessionStorage `user`) and themes.
-`axios.defaults.baseURL = ""` — all calls are same-origin `/api`. In dev Vite
-proxies to :5000; in production `frontend/vercel.json` forwards `/api/*` (except
-the three local functions) to the backend deployment.
+All calls are same-origin `/api`. In dev Vite proxies to :5000; in production
+`frontend/vercel.json` sends the API routes to `frontend/api/index.js`. Public data goes through
+`utils/publicApi.js` (no login header, so Vercel's CDN can cache it); signed-in calls use axios.
+Pages load in one chunk per area: `pages/student.js`, `pages/admin.js`, `Auth.jsx`, `Legal.jsx`.
 
 Routes: visitor (`/`, `/news`, `/links/:id`, legal) → auth (`/login`, `/register`)
 → student app (`/`, `/news`, `/saved`, `/me`) → admin (`/admin`, `/admin/feed`,
@@ -106,7 +109,7 @@ Routes: visitor (`/`, `/news`, `/links/:id`, legal) → auth (`/login`, `/regist
    `Verified=Official|Multi-source` rows (Single-source only with
    `--include-single`) become Mongo docs, keyed by `externalId`. Never deletes:
    expired rows/deadlines set `isActive=false`. Documents with `adminEdited=true`
-   are never overwritten. Admin pages use `?includeInactive=true`.
+   are never overwritten.
 3. `publish.yml` runs `automation/publish.js` every 30 min: renders approved
    `Content_Queue` rows as white carousels with real company logos (`lib/post.js` +
    `templates/post.html`, logos from `lib/logos.js`; Playwright HTML → JPEG), uploads to
@@ -118,7 +121,7 @@ Routes: visitor (`/`, `/news`, `/links/:id`, legal) → auth (`/login`, `/regist
    line, a train runs stop to stop, a flip-letter departure board counts the stops, a boarding pass
    prints per company (batch, role, gate = city, pay), a platform announcement plugs the site and the
    close asks to tag a friend and comment; no footage, Mixkit music from `lib/music.js` plus a station
-   chime; every reel uses it; the older stock-footage reel `lib/brollReel.js` is no longer used), uploads it as `.../preview/jobreel.mp4`, and publish.js
+   chime; every reel uses it), uploads it as `.../preview/jobreel.mp4`, and publish.js
    posts that exact video (every reel asks to be a trial reel, `REEL_TRIAL` defaults to auto in the workflows, `off` stops it; Instagram refused that
    permission for this app on Nov 19, and a refused trial falls back to a normal reel). News/AI are always carousels. Any other mp4 preview (old voiced reels)
    is skipped until it is regenerated. `reels.js`/`lib/voice.js` remain only for the admin "Publish to YouTube" button on
@@ -177,9 +180,9 @@ in `automation/lib/`.
 
 ## Deployment
 
-- Frontend + serverless functions → Vercel (`frontend/` root).
-- Backend API → Vercel (`backend/vercel.json` builds `server.js`), not Render
-  (README's Render section is stale). Serverless connection reuse is in `server.js`.
+- Everything on the web → one Vercel project, root directory `frontend/`, region `bom1` (next to Atlas).
+  `frontend/vercel.json` also installs `backend/`; only pushes touching either folder start a build.
+- Free plan rules: public GETs stay CDN-cacheable (`backend/cache.js`), nothing polls a Vercel function.
 - DB → MongoDB Atlas.
 - Automation → GitHub Actions using repository secrets/variables.
 
@@ -198,8 +201,7 @@ in `automation/lib/`.
   domain); don't reintroduce a direct backend base URL in the frontend.
 - Keep comments sparse and in the existing style; the codebase uses plain JS,
   functional React components, and no TypeScript.
-- README.md is partly outdated (Render/deployment, seed credentials). Prefer code
-  over docs when they disagree, and update docs if you change behavior.
+- Prefer code over docs when they disagree, and update docs if you change behavior.
 
 ## Safe defaults
 

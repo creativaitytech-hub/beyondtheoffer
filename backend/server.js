@@ -1,9 +1,9 @@
 const express = require("express");
-const mongoose = require("mongoose");
-const cors = require("cors");
-require("dotenv").config();
+require("dotenv").config({ quiet: true });
 
+const connectDB = require("./db");
 const authRoutes = require("./routes/authRoutes");
+const feedRoutes = require("./routes/feedRoutes");
 const jobRoutes = require("./routes/jobRoutes");
 const quizRoutes = require("./routes/quizRoutes");
 const newsRoutes = require("./routes/newsRoutes");
@@ -11,14 +11,7 @@ const viewRoutes = require("./routes/viewRoutes");
 
 const app = express();
 
-app.use(cors());
 app.use(express.json());
-
-// Reuse connection across serverless invocations
-const connectDB = async () => {
-  if (mongoose.connection.readyState >= 1) return;
-  await mongoose.connect(process.env.MONGO_URI);
-};
 
 app.use(async (req, res, next) => {
   try {
@@ -30,16 +23,13 @@ app.use(async (req, res, next) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/feed", feedRoutes);
 app.use("/api/jobs", jobRoutes);
 app.use("/api/quizzes", quizRoutes);
 app.use("/api/news", newsRoutes);
 app.use("/api/views", viewRoutes);
 
-app.get("/", (req, res) => {
-  res.json({ message: "BeyondTheOffer API is running" });
-});
-
-// Local dev only — Vercel does not call app.listen()
+// Local dev only: on Vercel, frontend/api/index.js serves this app as a function
 if (require.main === module) {
   const PORT = process.env.PORT || 5000;
   connectDB()
