@@ -44,7 +44,7 @@ docs/         meta-app-review.md (Meta Advanced Access submission notes)
   - Job reel preview (local only, never posts): `node jobreel.js --sample` or `node jobreel.js --id <CQ-ID>` → `renders/reel-preview/<ID>/reel.mp4`
   - `npm run insights`
 
-- Load test: `node loadtest/loadtest.mjs <url>` (50, 100, 500 users; read-only on the live site; `--forms` is localhost only)
+- Load test: `node loadtest/loadtest.mjs <url>` (50, 100, 500 users; localhost only: Vercel's fair-use rules forbid load testing without authorization, so never pass `--authorized` unless the user has Vercel's written OK)
 
 There is no test suite and no lint/typecheck script configured. Verify with
 `npm run build` (frontend) and by running the relevant script with `--dry-run`

@@ -2,10 +2,11 @@
 // opens the site, downloads its files, then loads openings and news at the same moment. Filtering and
 // search happen in the browser, so they add no requests.
 //
-//   node loadtest/loadtest.mjs https://beyondtheoffer.vercel.app            50, 100, then 500 users
+//   node loadtest/loadtest.mjs http://localhost:4000                        50, 100, then 500 users
 //   node loadtest/loadtest.mjs http://localhost:4000 --users 100 --forms    also signs up, logs in, submits a job
 //
-// Against the live site it only reads. --forms writes data, so it's refused anywhere but localhost.
+// Vercel's fair-use rules forbid load testing without their authorization, so anything but localhost needs
+// --authorized: add it only once Vercel has agreed in writing. Against the live site it only reads. --forms writes data, so it's refused anywhere but localhost.
 // To include logins on the live site, set LOAD_EMAIL and LOAD_PASSWORD to a test account of yours.
 
 const base = (process.argv[2] || "").replace(/\/$/, "");
@@ -13,6 +14,7 @@ const flag = (name) => process.argv.includes(`--${name}`);
 const value = (name) => process.argv[process.argv.indexOf(`--${name}`) + 1];
 if (!/^https?:\/\//.test(base)) throw new Error("Usage: node loadtest/loadtest.mjs <url> [--users 100] [--forms]");
 const forms = flag("forms");
+if (new URL(base).hostname !== "localhost" && !flag("authorized")) throw new Error("Load testing a Vercel site needs Vercel's authorization first. Add --authorized once you have it.");
 if (forms && new URL(base).hostname !== "localhost") throw new Error("--forms writes data: localhost only");
 
 const stages = flag("users") ? [Number(value("users"))] : [50, 100, 500];

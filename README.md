@@ -45,8 +45,9 @@ the comment replies run all day, which only fits GitHub's free minutes on a publ
 
 ## Load test
 
-`node loadtest/loadtest.mjs https://beyondtheoffer.vercel.app` sends 50, 100, then 500 visitors at once and prints the
-response times, failures and how much the CDN answered. It only reads. Run it now and then, not on a timer.
+`node loadtest/loadtest.mjs http://localhost:4000` sends 50, 100, then 500 visitors at once and prints the response
+times and failures. Vercel forbids load testing without its authorization, so the script refuses the live site
+unless you add `--authorized`. Add it only once Vercel has agreed in writing.
 
 ## Automation
 
