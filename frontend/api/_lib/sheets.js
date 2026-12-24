@@ -93,11 +93,10 @@ export function columnLetter(index) {
   return out;
 }
 
-// Reads a tab as objects keyed by the header row. Each object also gets
+// Rows as objects keyed by the header row. Each object also gets
 // _row (1-based sheet row number) so it can be updated later.
-export async function readTab(tab) {
-  const data = await sheetsFetch(`/values/${rangeOf(tab)}?valueRenderOption=FORMATTED_VALUE`);
-  const [headers = [], ...rows] = data.values || [];
+function toRows(values = []) {
+  const [headers = [], ...rows] = values;
   const items = rows
     .map((row, i) => {
       const obj = { _row: i + 2 };
@@ -108,6 +107,18 @@ export async function readTab(tab) {
     })
     .filter((obj) => headers.some((h) => obj[h.trim()] !== ""));
   return { headers: headers.map((h) => h.trim()), rows: items };
+}
+
+export async function readTab(tab) {
+  const data = await sheetsFetch(`/values/${rangeOf(tab)}?valueRenderOption=FORMATTED_VALUE`);
+  return toRows(data.values);
+}
+
+// Several tabs in one request, which counts once towards Google's 60 reads a minute
+export async function readTabs(tabs) {
+  const ranges = tabs.map((tab) => `ranges=${rangeOf(tab)}`).join("&");
+  const data = await sheetsFetch(`/values:batchGet?${ranges}&valueRenderOption=FORMATTED_VALUE`);
+  return data.valueRanges.map((range) => toRows(range.values));
 }
 
 // Writes only the given columns of the row whose ID column equals id.

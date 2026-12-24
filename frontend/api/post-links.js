@@ -3,7 +3,7 @@
 // Used by the /links/:id page, which comment-to-DM tools (ManyChat, saved replies) link to.
 // Only public listing info is returned: titles, organisations, deadlines and official links.
 
-import { readTab } from "./_lib/sheets.js";
+import { readTabs } from "./_lib/sheets.js";
 
 const SOURCES = [
   ["Tech_Jobs", "tech", (r) => ({ title: r.Role, org: r.Company, link: r.Apply_Link, deadline: r.Apply_By, detail: [r.Eligibility_Batch, r.Location, r.Salary_Stipend].filter(Boolean).join(" · ") })],
@@ -11,6 +11,25 @@ const SOURCES = [
   ["Hackathons_Quizzes", "event", (r) => ({ title: r.Name, org: r.Organiser, link: r.Link, deadline: r.Register_By, detail: [r.Type, r.Prizes_Perks].filter(Boolean).join(" · ") })],
   ["Tech_News", "news", (r) => ({ title: r.Headline, org: r.Source, link: r.Link, deadline: "", detail: r.Topic || "" })],
 ];
+
+// All five tabs are read together and shared by everyone for two minutes, whichever post they open.
+// If Google refuses a read, the last good copy keeps working; without one the visitor gets an error,
+// never a post with some of its links missing.
+const KEEP_MS = 2 * 60_000;
+let sheet = null; // { at, tabs: Promise }
+function readSheet() {
+  if (!sheet || Date.now() - sheet.at > KEEP_MS) {
+    const older = sheet?.tabs;
+    const entry = { at: Date.now() };
+    entry.tabs = readTabs(["Content_Queue", ...SOURCES.map(([tab]) => tab)]).catch((err) => {
+      if (older) return older;
+      if (sheet === entry) sheet = null; // the next visitor tries again
+      throw err;
+    });
+    sheet = entry;
+  }
+  return sheet.tabs;
+}
 
 const send = (res, status, body, cache = true) => {
   res.statusCode = status;
@@ -27,7 +46,7 @@ export default async function handler(req, res) {
     const id = String(q.id || "latest").trim();
     if (id !== "latest" && !/^[A-Za-z0-9_-]{3,40}$/.test(id)) return send(res, 400, { message: "Invalid post id" }, false);
 
-    const { rows } = await readTab("Content_Queue");
+    const [{ rows }, ...sources] = await readSheet();
     const live = rows.filter((r) => r.Status === "Published" || r.Status === "Approved");
     let row =
       id === "latest"
@@ -44,10 +63,8 @@ export default async function handler(req, res) {
 
     const ids = (row.Item_IDs || "").split(/[,\s]+/).filter(Boolean);
     const items = [];
-    for (const [tab, kind, pick] of SOURCES) {
-      if (items.length === ids.length) break;
-      const { rows: data } = await readTab(tab).catch(() => ({ rows: [] }));
-      for (const r of data) {
+    for (const [i, [, kind, pick]] of SOURCES.entries()) {
+      for (const r of sources[i].rows) {
         if (!ids.includes(r.ID)) continue;
         const item = pick(r);
         if (item.link) items.push({ id: r.ID, kind, ...item, status: r.Status || "Active" });

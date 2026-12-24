@@ -45,9 +45,8 @@ the comment replies run all day, which only fits GitHub's free minutes on a publ
 
 ## Load test
 
-`node loadtest/loadtest.mjs http://localhost:4000` sends 50, 100, then 500 visitors at once and prints the response
-times and failures. Vercel forbids load testing without its authorization, so the script refuses the live site
-unless you add `--authorized`. Add it only once Vercel has agreed in writing.
+`node loadtest/run.mjs --quick` tests the API with Grafana k6 against a staging copy on your own computer and writes a
+report. See [loadtest/README.md](loadtest/README.md). Never load test the live site without Vercel's authorization.
 
 ## Automation
 

@@ -1,0 +1,16 @@
+{
+  "levels": [10, 25, 50, 100, 250, 500],
+  "holdSeconds": 20,
+  "slo": { "maxErrorRate": 0.01, "p95ms": { "default": 800, "password": 2000, "external": 3000, "background": 8000 } },
+  "limits": {
+    "atlasFreeOpsPerSecond": 100,
+    "atlasFreeConnections": 500,
+    "sheetsReadsPerMinute": 60,
+    "sheetsWritesPerMinute": 60,
+    "vercelActiveCpuHours": 4,
+    "vercelMemoryGbHours": 360,
+    "vercelMemoryGb": 2,
+    "vercelInvocations": 1000000
+  },
+  "simulatedLatencyMs": { "sheets": 250, "instagram": 250, "github": 200, "google": 150 }
+}
