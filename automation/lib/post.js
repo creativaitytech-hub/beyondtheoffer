@@ -327,16 +327,13 @@ export async function renderPost(row, outDir, { category = "tech", items } = {})
   return files;
 }
 
-// The Story frame (1080x1920): the cover with a pointer to the post. The Graph API can't put a
-// link or "post" sticker on a Story, so the frame says where to tap instead: the name at the top
-// opens the profile, where this post is first.
+// The Story frame (1080x1920): "NEW POST" over the cover. The Graph API can't put a link or
+// "post" sticker on a Story; publish.js tags @beyond_the.offer on it so a tap opens the profile.
 export async function renderStoryFrame(coverFile, outDir) {
   const cover = `data:image/jpeg;base64,${fs.readFileSync(coverFile).toString("base64")}`;
-  const html = `<html><body style="margin:0;width:1080px;height:1920px;background:#f2f2ef;font-family:'Times New Roman',Tinos,Times,serif;color:#111;display:flex;flex-direction:column;align-items:center">
-    <div style="margin-top:250px;font:700 34px Arial,sans-serif;letter-spacing:4px;background:#111;color:#fff;padding:14px 30px;border-radius:40px">NEW POST</div>
+  const html = `<html><body style="margin:0;width:1080px;height:1920px;background:#f2f2ef;font-family:'Times New Roman',Tinos,Times,serif;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center">
+    <div style="font:700 34px Arial,sans-serif;letter-spacing:4px;background:#111;color:#fff;padding:14px 30px;border-radius:40px">NEW POST</div>
     <img src="${cover}" style="margin-top:44px;width:880px;height:1100px;border-radius:28px;box-shadow:0 24px 60px rgba(0,0,0,.18)">
-    <div style="margin-top:56px;font-size:58px;font-weight:700;text-align:center;line-height:1.15">Tap ${brand.handle} at the top</div>
-    <div style="margin-top:14px;font-size:40px;color:#444;text-align:center">it's the first post on our page</div>
   </body></html>`;
   const page = await (await getBrowser()).newPage({ viewport: { width: 1080, height: 1920 } });
   await page.setContent(html, { waitUntil: "load" });

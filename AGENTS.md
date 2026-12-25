@@ -157,7 +157,7 @@ Routes: visitor (`/`, `/news`, `/links/:id`, legal) → auth (`/login`, `/regist
    `--over-limit` overrides), and no company posted in the last 14 days goes out again
    (`recentlyPosted`/`repostKey` in `frontend/api/_lib/queue.js`, applied by `planQueue`). Each
    carousel slide gets alt text and the cover is shared to the Story as a 9:16 frame
-   (`renderStoryFrame` in `lib/post.js`) that says "Tap @beyond_the.offer at the top": the Graph API
+   (`renderStoryFrame` in `lib/post.js`, "NEW POST" over the cover, no other text): the Graph API
    can't add a link or post sticker to a Story, so the Story tags @beyond_the.offer (a tap opens the
    profile, where the post is first; `STORY_SHARE=off` stops it). For a real post sticker, publish.js
    also WhatsApps the owner the post link with "Add post to your story" (`storyReminder`, to
