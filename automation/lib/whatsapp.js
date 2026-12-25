@@ -14,6 +14,7 @@ import path from "node:path";
 import { MongoClient } from "mongodb";
 import { COMMUNITY_URL, CHANNEL_URL } from "../../frontend/api/_lib/replies.js";
 import { readTab } from "./sheets.js";
+import { WEBSITE_URL } from "./config.js";
 import { CATEGORIES } from "../../frontend/api/_lib/carousel.js";
 
 const COLLECTION = "whatsapp_auth";
@@ -216,6 +217,7 @@ export function buildCommunityMessage(row, openings, permalink) {
     if (o.lastDate) lines.push(`  Last date: ${o.lastDate}`);
     lines.push(`  ${o.verb || "Apply"}: ${o.link}`, "");
   }
+  if (row.ID && !/SAMPLE/.test(row.ID)) lines.push(`All links on our website: ${WEBSITE_URL}/links/${row.ID}`);
   if (permalink) lines.push(`On Instagram: ${permalink}`);
   lines.push("Daily openings: follow @beyond_the.offer", `WhatsApp channel: ${CHANNEL_URL}`, `Invite your friends: ${COMMUNITY_URL}`);
   return lines.join("\n");

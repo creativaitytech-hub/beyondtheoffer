@@ -2,8 +2,8 @@
 // 1. Someone comments a keyword: one private reply (Instagram allows one per comment, within
 //    7 days) asks them to follow and reply DONE. The public reply tells them to check their DMs.
 // 2. They reply in the DM: is_user_follow_business decides. Followers get one message with an
-//    "Open apply links" button to the post's message on the WhatsApp channel (sendChannelLink);
-//    others are asked to follow first. If the check itself fails, they get the button.
+//    "Open on WhatsApp" and an "Open on website" button (sendChannelLink);
+//    others are asked to follow first. If the check itself fails, they get the buttons.
 //    The reply is read by the webhook, and by the 10-minute sync when the webhook didn't get it.
 // DM_FOLLOW_GATE=off sends the links in the first DM instead.
 // Instagram only delivers these to the public once the app has Advanced Access for
@@ -11,7 +11,7 @@
 
 import { igRequest, sendPrivateReply, sendDirectMessage, listThreadMessages } from "./instagram.js";
 import { readTab, appendRow, updateRow, ensureTab, ensureColumns, nowInZone } from "./sheets.js";
-import { buildLinksMessage, LINKS_TEXT, LINKS_BUTTON, CHANNEL_URL, COMMENTS_LOG_TAB, COMMENTS_LOG_HEADERS } from "./replies.js";
+import { buildLinksMessage, linkButtons, LINKS_TEXT, COMMENTS_LOG_TAB, COMMENTS_LOG_HEADERS } from "./replies.js";
 
 const HANDLE = "@beyond_the.offer";
 export const FOLLOW_PROMPT =
@@ -38,7 +38,7 @@ export async function startCommentDm({ commentId, items, websiteUrl, postId }) {
   const gated = gateOn();
   try {
     if (!gated) {
-      const res = await sendChannelLink(sendPrivateReply, commentId, postId);
+      const res = await sendChannelLink(sendPrivateReply, commentId, postId, websiteUrl);
       return { ok: true, status: "dm sent", recipientId: res.recipient_id || "" };
     }
     // DONE button attached under the message; a chip, then plain text, if Instagram refuses it
@@ -88,11 +88,12 @@ async function channelLinkFor(postId) {
   return queue.find((r) => r.ID === postId)?.WA_Channel_Link || "";
 }
 
-// One message with an "Open apply links" button to the post on the WhatsApp channel; the link
-// as plain text if Instagram refuses the button. send: sendPrivateReply or sendDirectMessage.
-async function sendChannelLink(send, to, postId) {
-  const url = (await channelLinkFor(postId)) || CHANNEL_URL;
-  return send(to, LINKS_TEXT, { buttons: [{ title: LINKS_BUTTON, url }] }).catch(() => send(to, buildLinksMessage(url)));
+// One message with two buttons: the post on the WhatsApp channel and its page on the site; both
+// links as plain text if Instagram refuses the buttons. send: sendPrivateReply or sendDirectMessage.
+async function sendChannelLink(send, to, postId, websiteUrl) {
+  const site = websiteUrl || process.env.WEBSITE_URL || "https://beyondtheoffer.vercel.app";
+  const [channel, page] = [await channelLinkFor(postId), postId ? `${site}/links/${postId}` : site];
+  return send(to, LINKS_TEXT, { buttons: linkButtons(channel, page) }).catch(() => send(to, buildLinksMessage(channel, page)));
 }
 
 // Someone we asked to follow said DONE: check the follow, then send the links or ask again.
@@ -110,7 +111,7 @@ async function answerDone(senderId, waiting, headers, websiteUrl) {
     return "asked again";
   }
   const postId = waiting[waiting.length - 1].Post_ID;
-  await sendChannelLink(sendDirectMessage, senderId, postId);
+  await sendChannelLink(sendDirectMessage, senderId, postId, websiteUrl);
   const { date, time } = nowInZone();
   for (const row of waiting) {
     await updateRow(COMMENTS_LOG_TAB, headers, row._row, {
