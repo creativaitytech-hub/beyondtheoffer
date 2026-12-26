@@ -1,15 +1,20 @@
 const Stat = require("../models/Stat");
-const sendCached = require("../cache");
 
 const KEY = "siteViews";
 
 // @desc    Total visits to the site
 // @route   GET /api/views
-const getSiteViews = (req, res) =>
-  sendCached(res, "views", async () => {
+// Not on the shared 15-minute cache (cache.js): the count looked stuck. Vercel's edge keeps it
+// 30 s (one tiny read per 30 s however many visitors), browsers don't keep it at all.
+const getSiteViews = async (req, res) => {
+  try {
     const stat = await Stat.findOne({ key: KEY }).select("value").lean();
-    return { views: stat?.value || 0 };
-  });
+    res.set("Cache-Control", "public, max-age=0, s-maxage=30, stale-while-revalidate=60");
+    res.json({ views: stat?.value || 0 });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
 
 const add = (visits) =>
   Stat.findOneAndUpdate({ key: KEY }, { $inc: { value: visits } }, { new: true, upsert: true, setDefaultsOnInsert: true })
