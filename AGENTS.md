@@ -76,7 +76,7 @@ Base `/api`. Auth via `Authorization: Bearer <jwt>` (`protect` + `adminOnly` liv
 - `GET/POST /jobs`, `PUT/DELETE /jobs/:id` (admin only; the list includes hidden items)
 - `GET/POST /quizzes`, `PUT/DELETE /quizzes/:id` (admin only; the list includes hidden items)
 - `GET /news?limit=`, `DELETE /news/:id` (soft-hides, admin-only)
-- `GET /views` (total site visits), `POST /views` (records one visit per browser session; public)
+- `GET /views` (total site visits, edge-cached 30 s), `POST /views` (records one visit: every open, refresh and page change, `countView` in `utils/publicApi.js`; returns the new total; public)
 
 Models: `User` (hashes password with bcrypt; JWT 1d or 100y if `rememberMe`),
 `Job` (`postedBy` required; `jobKind` tech|govt; optional auto fields `externalId`,

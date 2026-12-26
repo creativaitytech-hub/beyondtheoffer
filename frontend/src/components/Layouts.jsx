@@ -10,7 +10,7 @@ import {
   HiOutlineLightningBolt, HiLightningBolt,
 } from "react-icons/hi";
 import { FaInstagram } from "react-icons/fa";
-import { siteViews } from "../utils/publicApi";
+import { onViews } from "../utils/publicApi";
 
 // Header and tabs stay on screen while a page's code arrives
 const Outlet = () => (
@@ -30,11 +30,7 @@ const Brand = ({ to = "/" }) => (
 export function PublicLayout({ user }) {
   const [views, setViews] = useState(null);
 
-  useEffect(() => {
-    siteViews().then((total) => {
-      if (typeof total === "number") setViews(total);
-    });
-  }, []);
+  useEffect(() => onViews(setViews), []);
 
   return (
     <div className="public">

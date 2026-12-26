@@ -7,15 +7,23 @@ export async function getPublic(path) {
   return data;
 }
 
-// One visit per browser session. Later page loads only read the total, which the CDN serves.
-let views = null;
-export function siteViews() {
-  views ??= (async () => {
-    if (sessionStorage.getItem("bto-visit")) return (await getPublic("/api/views")).views;
-    const res = await fetch("/api/views", { method: "POST" });
-    if (!res.ok) return null;
-    sessionStorage.setItem("bto-visit", "1");
-    return (await res.json()).views;
-  })().catch(() => null);
-  return views;
+// Every page view counts: each open, refresh and page change in the app (App.jsx). The total the
+// count returns goes straight to whoever shows it (onViews), so the footer is never behind.
+let latest = null;
+const shown = new Set();
+export function countView() {
+  fetch("/api/views", { method: "POST" })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      if (typeof data?.views !== "number") return;
+      latest = data.views;
+      shown.forEach((show) => show(latest));
+    })
+    .catch(() => {});
+}
+
+export function onViews(show) {
+  shown.add(show);
+  if (latest !== null) show(latest);
+  return () => shown.delete(show);
 }

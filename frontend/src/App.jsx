@@ -5,7 +5,7 @@ import axios from "axios";
 
 import { PublicLayout, AuthLayout, AppLayout, AdminLayout } from "./components/Layouts";
 import ProtectedRoute from "./components/ProtectedRoute";
-import { siteViews } from "./utils/publicApi";
+import { countView } from "./utils/publicApi";
 
 import Landing from "./pages/Landing";
 
@@ -51,10 +51,11 @@ function App() {
     localStorage.setItem("theme", theme);
   }, [theme]);
 
-  // Counts one visit per browser session
+  // Every open, refresh and page change counts as a visit
+  const { pathname } = useLocation();
   useEffect(() => {
-    siteViews();
-  }, []);
+    countView();
+  }, [pathname]);
 
   useEffect(() => {
     const stored = localStorage.getItem("user") || sessionStorage.getItem("user");
