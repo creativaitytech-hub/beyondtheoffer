@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import axios from "axios";
 import toast from "react-hot-toast";
@@ -24,9 +24,17 @@ const Field = ({ label, id, ...input }) => (
   </div>
 );
 
+// Instagram's and Facebook's built-in browsers: Google refuses sign-in inside them
+const IN_APP = typeof navigator !== "undefined" && /Instagram|FBAN|FBAV/i.test(navigator.userAgent);
+
 // Log in and sign up are one form; sign up adds the name, log in adds "Remember me"
 function AuthForm({ signup, onLogin }) {
   const { search } = useLocation();
+  // Sent here from a post's links page (Instagram DM): fetch its links while they sign up
+  useEffect(() => {
+    const id = (new URLSearchParams(search).get("next") || "").match(/^\/links\/([A-Za-z0-9_-]{3,40})/)?.[1];
+    if (id) fetch(`/api/post-links?id=${encodeURIComponent(id)}`).catch(() => {});
+  }, [search]);
   const [form, setForm] = useState({ name: "", email: "", password: "", rememberMe: false });
   const [loading, setLoading] = useState(""); // which button is working: "form" | "google"
   usePageMeta(signup ? "Create account" : "Log in");
@@ -63,6 +71,11 @@ function AuthForm({ signup, onLogin }) {
     <div className="form-card">
       <h1>{signup ? "Create your account" : "Welcome back"}</h1>
       <p>{signup ? "Free, and it takes under a minute." : "Log in to see every opening."}</p>
+      {IN_APP && (
+        <p className="form-note">
+          Inside Instagram, Google sign-in may not open. Use your email below, or tap ⋯ and choose Open in browser.
+        </p>
+      )}
 
       <button type="button" className={`btn btn-secondary${loading === "google" ? " is-busy" : ""}`} onClick={() => google()} disabled={!!loading}>
         <GoogleLogo />

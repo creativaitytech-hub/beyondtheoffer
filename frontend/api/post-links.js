@@ -34,8 +34,10 @@ function readSheet() {
 const send = (res, status, body, cache = true) => {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json");
-  // Cache at Vercel's edge for 5 minutes so a viral post doesn't hammer the Sheets API
-  res.setHeader("Cache-Control", cache ? "public, s-maxage=300, stale-while-revalidate=600" : "no-store");
+  // Vercel's edge answers for an hour and keeps serving the old copy for a day while it refreshes
+  // in the background, so nobody waits for the sheet read (1.7 s cold). The browser keeps it a
+  // minute: the copy Auth.jsx fetches during signup is the one the links page shows.
+  res.setHeader("Cache-Control", cache ? "public, max-age=60, s-maxage=3600, stale-while-revalidate=86400" : "no-store");
   res.end(JSON.stringify(body));
 };
 

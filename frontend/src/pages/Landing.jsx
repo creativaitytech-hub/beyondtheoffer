@@ -5,7 +5,12 @@ import usePageMeta from "../hooks/usePageMeta";
 import { daysUntil } from "../utils/deadline";
 
 const ROWS = 5;
-const KIND = { tech: "Tech", govt: "Govt", job: "Job", event: "Event" };
+const KIND = { tech: "Tech", govt: "Govt", job: "Job", event: "Hackathon" };
+const TILES = [
+  { key: "tech", label: "Tech jobs", kinds: ["tech", "job"] },
+  { key: "govt", label: "Govt jobs", kinds: ["govt"] },
+  { key: "event", label: "Hackathons", kinds: ["event"] },
+];
 
 // schema.org JobPosting so search engines can list jobs
 function jobJsonLd({ raw: j }) {
@@ -24,103 +29,83 @@ function jobJsonLd({ raw: j }) {
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }
 
-// Days left as two split-flap tiles, like a station board
-function Flaps({ days, row }) {
-  const digits = String(Math.min(days, 99)).padStart(2, "0");
-  return (
-    <span className="flaps" role="img" aria-label={days === 0 ? "Closes today" : `${days} ${days === 1 ? "day" : "days"} left`}>
-      {[...digits].map((d, i) => (
-        <b key={i} style={{ animationDelay: `${row * 90 + i * 60}ms` }}>{d}</b>
-      ))}
-    </span>
-  );
-}
+const daysText = (n) => (n === 0 ? "Today" : n === 1 ? "1 day" : `${n} days`);
+const tone = (n) => (n <= 1 ? "urgent" : n <= 7 ? "soon" : "later");
 
-function Board({ rows, loading, error }) {
-  return (
-    <section className="board" aria-busy={loading} aria-labelledby="board-title">
-      <header className="board-head">
-        <h2 id="board-title">Closing next</h2>
-        <span>days left</span>
-      </header>
-      {!loading && rows.length === 0 ? (
-        <p className="board-note">{error || "New openings land every morning."}</p>
-      ) : (
-        <ul>
-          {(loading ? Array.from({ length: ROWS }, () => null) : rows).map((o, i) => (
-            <li key={o?.id || i}>
-              {o ? (
-                <Link to="/register" className="board-row">
-                  <span className="board-body">
-                    <span className="board-title">{o.title}</span>
-                    <span className="board-org"><i className={`dot dot-${o.kind}`} />{KIND[o.kind]}, {o.org}</span>
-                  </span>
-                  <Flaps days={daysUntil(o.deadline)} row={i} />
-                </Link>
-              ) : (
-                <span className="board-row" aria-hidden="true">
-                  <span className="board-body"><span className="board-wait" /><span className="board-wait is-short" /></span>
-                  <span className="flaps"><b /><b /></span>
-                </span>
-              )}
-              {o && o.kind !== "event" && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jobJsonLd(o) }} />}
-            </li>
-          ))}
-        </ul>
-      )}
-      <Link to="/register" className="board-all">See all openings</Link>
-    </section>
-  );
-}
-
-// For visitors: what this is, the next few deadlines, and one way in.
+// For visitors: one line on what this is, live counts, the next deadlines, and one way in.
 function Landing() {
   usePageMeta(null, "Verified tech jobs, government notifications and hackathons for students in India.");
-  const { items, students, loading, error } = useOpps();
+  const { items, loading, error } = useOpps();
 
+  // Still open: no closing date, or closing today or later
+  const open = useMemo(() => items.filter((o) => (daysUntil(o.deadline) ?? 0) >= 0), [items]);
   const next = useMemo(
     () =>
-      items
-        .filter((o) => (daysUntil(o.deadline) ?? -1) >= 0)
+      open
+        .filter((o) => daysUntil(o.deadline) !== null)
         .sort((a, b) => daysUntil(a.deadline) - daysUntil(b.deadline))
         .slice(0, ROWS),
-    [items]
+    [open]
   );
 
   return (
     <div className="landing">
       <section className="hero">
-        <h1>Every opening, before it closes.</h1>
-        <p>
-          Verified jobs, government notifications and hackathons for students in India. Updated every
-          morning, in the order they close.
-        </p>
+        <p className="hero-eyebrow">Updated every morning</p>
+        <h1>Verified openings for students in India.</h1>
+        <p className="hero-lead">Tech jobs, government notifications and hackathons, checked at the source and sorted by when they close.</p>
         <div className="hero-actions">
           <Link to="/register" className="btn btn-primary">Create free account</Link>
           <Link to="/login" className="text-link">Log in</Link>
         </div>
-        <p className="hero-trust">
-          Free for students. Only official links.
-          {students > 0 && ` ${students.toLocaleString("en-IN")} students already use it.`}
-        </p>
       </section>
 
-      <Board rows={next} loading={loading} error={error} />
-
-      <section className="promises" aria-label="How it works">
-        <div>
-          <h2>Checked at the source</h2>
-          <p>We check listings against the company, department or organiser before they go up.</p>
-        </div>
-        <div>
-          <h2>Straight to the official page</h2>
-          <p>Apply links open the official page itself. We never ask for money.</p>
-        </div>
-        <div>
-          <h2>Gone when it's closed</h2>
-          <p>Expired openings come down by themselves, so you never fill a form that no longer counts.</p>
-        </div>
+      <section className="tiles" aria-label="Open right now" aria-busy={loading}>
+        {TILES.map((t) => (
+          <Link key={t.key} to="/register" className={`tile tile-${t.key}`}>
+            <span className="tile-count">{loading ? "–" : open.filter((o) => t.kinds.includes(o.kind)).length}</span>
+            <span className="tile-label">{t.label}</span>
+          </Link>
+        ))}
       </section>
+
+      <section className="soon" aria-labelledby="soon-title" aria-busy={loading}>
+        <h2 id="soon-title">Closing soon</h2>
+        {!loading && next.length === 0 ? (
+          <p className="soon-note">{error || "New openings land every morning."}</p>
+        ) : (
+          <ul>
+            {(loading ? Array.from({ length: ROWS }, () => null) : next).map((o, i) => {
+              const n = o && daysUntil(o.deadline);
+              return (
+                <li key={o?.id || i}>
+                  {o ? (
+                    <Link to="/register" className="soon-row">
+                      <span className="soon-body">
+                        <span className="soon-title">{o.title}</span>
+                        <span className="soon-org">{KIND[o.kind]} · {o.org}</span>
+                      </span>
+                      <span className={`soon-days is-${tone(n)}`}>{daysText(n)}</span>
+                    </Link>
+                  ) : (
+                    <span className="soon-row" aria-hidden="true">
+                      <span className="soon-body"><span className="soon-wait" /><span className="soon-wait is-short" /></span>
+                    </span>
+                  )}
+                  {o && o.kind !== "event" && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jobJsonLd(o) }} />}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <Link to="/register" className="soon-all">See every opening</Link>
+      </section>
+
+      <ul className="promises" aria-label="Why students use it">
+        <li><b>Checked at the source.</b> Every listing is matched against the company, department or organiser.</li>
+        <li><b>Only official links.</b> Apply links open the official page. We never ask for money.</li>
+        <li><b>Gone when closed.</b> Expired openings come down by themselves.</li>
+      </ul>
     </div>
   );
 }

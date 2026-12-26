@@ -712,28 +712,35 @@ a.story-title:hover {
   color: var(--ink);
 }
 
-/* ── Landing ───────────────────────────────────────────────────── */
+/* ── Landing: minimal and calm ─────────────────────────────────── */
 .landing {
   display: grid;
-  gap: 40px;
+  gap: 32px;
+  padding: 24px 0 16px;
 }
 
-.hero {
-  padding-top: 32px;
+.hero-eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--brand);
 }
 
 .hero h1 {
-  font-size: clamp(40px, 11.5vw, 72px);
+  margin-top: 12px;
+  font-size: clamp(32px, 8.5vw, 56px);
   font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.045em;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
-.hero p {
-  max-width: 46ch;
-  margin-top: 20px;
+.hero-lead {
+  max-width: 52ch;
+  margin-top: 16px;
   font-size: 17px;
+  line-height: 1.55;
   color: var(--ink-2);
 }
 
@@ -741,186 +748,163 @@ a.story-title:hover {
   display: flex;
   align-items: center;
   gap: 20px;
-  margin-top: 28px;
+  margin-top: 24px;
 }
 
 .hero-actions .btn {
-  height: 50px;
+  height: 48px;
   padding: 0 24px;
 }
 
-.hero .hero-trust {
-  text-wrap: balance;
-  margin-top: 18px;
-  font-size: 13px;
-  color: var(--ink-3);
+/* Live counts, one tile per kind */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
 }
 
-/* The departure board: the next openings to close, days left on split-flap tiles */
-.board {
-  min-width: 0;
-  padding: 22px 20px 8px;
-  border-radius: 20px;
-  background: var(--night);
-  color: #ecedf7;
-}
-
-.board-head {
+.tile {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding-bottom: 14px;
-  font-size: 13px;
-  color: #a3a6c4;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  transition: border-color 0.15s, background 0.15s;
 }
 
-.board-head h2 {
-  font-size: 20px;
-  font-weight: 700;
+.tile:hover {
+  border-color: var(--ink-3);
+  background: var(--soft);
+}
+
+.tile-count {
+  font: 700 28px/1 var(--display);
   letter-spacing: -0.02em;
-  color: #ecedf7;
+  font-variant-numeric: tabular-nums;
 }
 
-.board li {
-  border-top: 1px solid var(--tile);
+.tile-tech .tile-count { color: var(--tech); }
+.tile-govt .tile-count { color: var(--govt); }
+.tile-event .tile-count { color: var(--event); }
+
+.tile-label {
+  font-size: 13px;
+  color: var(--ink-2);
 }
 
-.board-row {
+/* The next openings to close */
+.soon {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px 18px 4px;
+}
+
+.soon h2 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.soon ul {
+  margin-top: 8px;
+}
+
+.soon li + li {
+  border-top: 1px solid var(--line);
+}
+
+.soon-row {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 14px 0;
+  gap: 14px;
+  padding: 12px 0;
 }
 
-.board-body {
+.soon-body {
   flex: 1;
   min-width: 0;
 }
 
-.board-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+.soon-title {
+  display: block;
   overflow: hidden;
   font-weight: 600;
-  line-height: 1.35;
-}
-
-a.board-row:hover .board-title,
-.board-all:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.board-org {
-  display: block;
-  margin-top: 3px;
-  overflow: hidden;
-  font-size: 13px;
-  color: #a3a6c4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 8px;
-  border-radius: 50%;
-  background: #a1a1aa;
+a.soon-row:hover .soon-title,
+.soon-all:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.dot-tech { background: #60a5fa; }
-.dot-govt { background: #4ade80; }
-.dot-event { background: #c084fc; }
-
-.flaps {
-  display: flex;
-  gap: 3px;
-}
-
-.flaps b {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 42px;
-  border-radius: 6px;
-  background: var(--tile);
-  color: var(--marigold);
-  font: 700 24px/1 var(--display);
-  animation: flap 0.45s ease-out backwards;
-}
-
-/* The hinge: a notch on each side, so it never crosses the digit */
-.flaps b::before,
-.flaps b::after {
-  content: "";
-  position: absolute;
-  top: calc(50% - 3px);
-  left: -1px;
-  width: 3px;
-  height: 6px;
-  border-radius: 0 2px 2px 0;
-  background: var(--night);
-}
-
-.flaps b::after {
-  right: -1px;
-  left: auto;
-  border-radius: 2px 0 0 2px;
-}
-
-@keyframes flap {
-  from { transform: perspective(160px) rotateX(-90deg); }
-}
-
-.board-wait {
+.soon-org {
   display: block;
-  width: 78%;
-  height: 14px;
-  margin: 4px 0;
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.soon-days {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--soft);
+  color: var(--ink-2);
+}
+
+.soon-days.is-urgent { color: var(--urgent); background: color-mix(in srgb, var(--urgent) 10%, transparent); }
+.soon-days.is-soon { color: var(--soon); background: color-mix(in srgb, var(--soon) 12%, transparent); }
+
+.soon-wait {
+  display: block;
+  width: 70%;
+  height: 13px;
+  margin: 3px 0;
   border-radius: 5px;
-  background: var(--tile);
+  background: var(--soft);
 }
 
-.board-wait.is-short {
-  width: 44%;
-  height: 11px;
-  margin-top: 10px;
+.soon-wait.is-short {
+  width: 40%;
+  height: 10px;
+  margin-top: 8px;
 }
 
-.board-note {
-  padding: 32px 0;
-  border-top: 1px solid var(--tile);
-  color: #a3a6c4;
+.soon-note {
+  padding: 24px 0;
+  color: var(--ink-3);
 }
 
-.board-all {
+.soon-all {
   display: block;
-  padding: 16px 0;
-  border-top: 1px solid var(--tile);
-  color: #b3acff;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  color: var(--brand);
+  font-size: 14px;
   font-weight: 600;
 }
 
 .promises {
   display: grid;
-  gap: 28px;
-  padding: 16px 0;
-}
-
-.promises h2 {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.promises p {
-  max-width: 44ch;
-  margin-top: 6px;
+  gap: 14px;
+  font-size: 15px;
+  line-height: 1.5;
   color: var(--ink-2);
+}
+
+.promises b {
+  color: var(--ink);
 }
 
 /* While a page's code downloads */
@@ -1024,6 +1008,15 @@ a.board-row:hover .board-title,
 .form-card > p {
   margin: 6px 0 28px;
   color: var(--ink-2);
+}
+
+/* Inside Instagram's browser: Google sign-in may not open there */
+.form-card > p.form-note {
+  margin: -12px 0 20px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--soft);
+  font-size: 13px;
 }
 
 .form-card .btn {
@@ -1983,7 +1976,7 @@ select.form-control {
 
   /* Feed: filters on the left, list on the right */
   .app-main:has(.feed-layout) {
-    max-width: 1040px;
+    max-width: 1112px;
   }
 
   .feed-layout {
@@ -2020,26 +2013,40 @@ select.form-control {
   }
 
   .landing {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 72px 64px;
-    align-items: center;
-    padding-top: 40px;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: 40px 56px;
+    padding-top: 56px;
   }
 
-  .hero {
-    padding-top: 0;
+  .hero,
+  .tiles {
+    grid-column: 1 / -1;
   }
 
-  .board {
-    padding: 28px 28px 10px;
+  .hero h1 {
+    max-width: 16ch;
+  }
+
+  .tiles {
+    gap: 16px;
+  }
+
+  .tile {
+    padding: 22px 20px;
+  }
+
+  .tile-count {
+    font-size: 36px;
+  }
+
+  .soon {
+    padding: 22px 24px 4px;
   }
 
   .promises {
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 48px;
-    padding: 40px 0 24px;
-    border-top: 1px solid var(--line);
+    align-content: start;
+    gap: 20px;
+    padding-top: 22px;
   }
 }
 
