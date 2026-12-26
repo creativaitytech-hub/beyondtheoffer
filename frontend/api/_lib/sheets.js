@@ -33,14 +33,16 @@ async function getAccessToken() {
   );
   const signature = crypto.createSign("RSA-SHA256").update(`${header}.${claims}`).sign(sa.private_key, "base64url");
 
-  const res = await fetch(sa.token_uri || "https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-      assertion: `${header}.${claims}.${signature}`,
-    }),
-  });
+  const res = await retryNetwork(() =>
+    fetch(sa.token_uri || "https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        assertion: `${header}.${claims}.${signature}`,
+      }),
+    })
+  );
   const data = await res.json();
   if (!res.ok) throw new Error(`Google auth failed: ${data.error_description || data.error || res.status}`);
 
@@ -53,6 +55,19 @@ async function getAccessToken() {
 const RETRY_STATUS = new Set([429, 500, 502, 503, 504]);
 const RETRY_DELAYS_MS = [1500, 4000, 9000];
 
+// The connection itself failing ("fetch failed", ETIMEDOUT): the Dec 25 sync died on one to
+// Google's token endpoint. Only for requests that are safe to repeat (the token, reads).
+async function retryNetwork(request) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await request();
+    } catch (err) {
+      if (!(err instanceof TypeError) || attempt >= RETRY_DELAYS_MS.length) throw err;
+      await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt]));
+    }
+  }
+}
+
 async function sheetsFetch(path, { method = "GET", body } = {}) {
   const sheetId = process.env.SHEET_ID;
   if (!sheetId) throw new Error("SHEET_ID is not set");
@@ -60,14 +75,15 @@ async function sheetsFetch(path, { method = "GET", body } = {}) {
   const retryable = (status) => (path.includes(":append") ? status === 429 || status === 503 : RETRY_STATUS.has(status));
   let res;
   for (let attempt = 0; ; attempt++) {
-    res = await fetch(`${API}/${sheetId}${path}`, {
-      method,
-      headers: {
-        Authorization: `Bearer ${await getAccessToken()}`,
-        "Content-Type": "application/json",
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    });
+    const token = await getAccessToken();
+    const send = () =>
+      fetch(`${API}/${sheetId}${path}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    // A write whose connection dropped may have landed: never resend it
+    res = await (method === "GET" ? retryNetwork(send) : send());
     if (res.ok || !retryable(res.status) || attempt >= RETRY_DELAYS_MS.length) break;
     await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt]));
   }
